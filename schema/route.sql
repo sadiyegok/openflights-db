@@ -13,3 +13,12 @@ CREATE TABLE route (
   FOREIGN KEY (source_airport_id) REFERENCES airport(airport_id),
   FOREIGN KEY (dest_airport_id)   REFERENCES airport(airport_id)
 );
+
+-- Rota ile uçak arasındaki eşleşme tablosu
+CREATE TABLE route_plane (
+  route_id  INT,   -- hangi rota (route tablosuna bağlı)
+  plane_id  INT,   -- hangi uçak (plane tablosuna bağlı)
+  PRIMARY KEY (route_id, plane_id),  
+  FOREIGN KEY (route_id) REFERENCES route(route_id) ON DELETE CASCADE,
+  FOREIGN KEY (plane_id) REFERENCES plane(plane_id) ON DELETE CASCADE
+);
