@@ -1,4 +1,4 @@
-﻿-- Schema for Airlines table (OpenFlights dataset - MySQL)
+-- Schema for Airlines table (OpenFlights dataset - MySQL)
 -- Author: Seyma Bozuntu
 
 CREATE TABLE IF NOT EXISTS airlines (
