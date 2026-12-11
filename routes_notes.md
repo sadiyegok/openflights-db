@@ -28,3 +28,24 @@ After skipping, **66,770** routes can be loaded.
 - The airport loader also skips airports whose country is not found, so the final
   route loader must check airport ids against the `airport` table in the database,
   not only against the file.
+
+## Loading
+
+Loaded with `load/load_routes.py` (airport and airline tables must be loaded first).
+
+| Result                                 | Rows   |
+| -------------------------------------- | ------ |
+| Rows in `routes.dat`                   | 67,663 |
+| Inserted routes                        | 66,760 |
+| Skipped - airport id missing (`\N`)    | 423    |
+| Skipped - same source and destination  | 1      |
+| Skipped - airport not in airport table | 469    |
+| Skipped - airline not in airline table | 0      |
+| Skipped - duplicate route              | 10     |
+
+- `distance_km` is calculated from the airport coordinates (Haversine formula).
+- `est_duration_min` = distance / 800 km/h + 30 minutes for take-off and landing.
+- The 10 duplicates are routes without an airline (MySQL UNIQUE allows many NULLs,
+  so the loader skips them itself).
+- `routes.dat` is from 2014: Istanbul routes use the old Atatürk airport, whose code
+  is now **ISL** in `airports.dat` (IST is the new Istanbul Airport, which has no routes).
