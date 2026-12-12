@@ -4,7 +4,7 @@
 -- =========================================
 CREATE TABLE route (
   route_id          INT AUTO_INCREMENT,          -- unique number of each route
-  airline_id        INT,                         -- which airline (linked to airline table)
+  airline_id        INT,                         -- which airline (linked to airlines table)
   source_airport_id INT NOT NULL,                -- departure airport (linked to airport table)
   dest_airport_id   INT NOT NULL,                -- arrival airport (linked to airport table)
   codeshare         BOOLEAN DEFAULT FALSE,       -- is it a shared flight with another airline
@@ -19,15 +19,15 @@ CREATE TABLE route (
   UNIQUE (airline_id, source_airport_id, dest_airport_id),
 
   -- rules for the values
-  CHECK (source_airport_id <> dest_airport_id),          -- departure and arrival must be different
-  CHECK (stops >= 0),                                    -- stops cannot be negative
-  CHECK (distance_km > 0),                               -- distance must be positive
-  CHECK (est_duration_min > 0),                          -- duration must be positive
+  CHECK (source_airport_id <> dest_airport_id),          
+  CHECK (stops >= 0),                                    
+  CHECK (distance_km > 0),                               
+  CHECK (est_duration_min > 0),                          
   CHECK (status IN ('active', 'seasonal', 'suspended')), -- only these 3 values are allowed
 
   -- links to other tables
   -- RESTRICT: an airport or airline cannot be deleted if it still has routes
-  FOREIGN KEY (airline_id)        REFERENCES airline(airline_id) ON DELETE RESTRICT,
+  FOREIGN KEY (airline_id)        REFERENCES airlines(airline_id) ON DELETE RESTRICT,
   FOREIGN KEY (source_airport_id) REFERENCES airport(airport_id) ON DELETE RESTRICT,
   FOREIGN KEY (dest_airport_id)   REFERENCES airport(airport_id) ON DELETE RESTRICT
 );
