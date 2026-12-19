@@ -1,7 +1,7 @@
 from flask import Flask, render_template
 
 # Modüller: her ekip üyesi kendi modülünü buraya ekler
-from web.airports.routes import bp as airports_bp
+from web.airports.views import bp as airports_bp
 
 app = Flask(__name__)
 
