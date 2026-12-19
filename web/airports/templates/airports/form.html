@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set is_edit = airport is not none %}
+{% set a = airport or {} %}
+{% block title %}{{ 'Edit airport' if is_edit else 'Add airport' }} – OpenFlights DB{% endblock %}
+
+{# Etiketli metin alanı #}
+{% macro field(name, label, type='text', required=false, extra='') %}
+  <div>
+    <label for="{{ name }}">{{ label }}{% if required %} *{% endif %}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ a.get(name, '') if a.get(name) is not none else '' }}" {{ extra | safe }}>
+  </div>
+{% endmacro %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <h1>{{ 'Edit airport' if is_edit else 'Add airport' }}</h1>
+    {% if is_edit %}<p>{{ a.name }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+  <form>
+    <div class="form-section">
+    <h2>General</h2>
+    <div class="grid">
+      {{ field('name', 'Name', required=true, extra='maxlength="255"') }}
+      {{ field('city', 'City', extra='maxlength="150"') }}
+      <div>
+        <label for="country_id">Country</label>
+        <select id="country_id" name="country_id">
+          <option value="">{{ a.get('country_name') or '— Not set —' }}</option>
+        </select>
+      </div>
+      <div>
+        <label for="airport_type">Type *</label>
+        <select id="airport_type" name="airport_type">
+          {% for t in ['airport', 'station', 'port', 'unknown'] %}
+            <option {% if a.get('airport_type', 'airport') == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {{ field('iata_code', 'IATA code', extra='maxlength="3"') }}
+      {{ field('icao_code', 'ICAO code', extra='maxlength="4"') }}
+    </div>
+    </div>
+
+    <div class="form-section">
+    <h2>Location</h2>
+    <div class="grid">
+      {{ field('latitude', 'Latitude', type='number', required=true, extra='step="any"') }}
+      {{ field('longitude', 'Longitude', type='number', required=true, extra='step="any"') }}
+      {{ field('altitude_ft', 'Altitude (ft)', type='number') }}
+    </div>
+    </div>
+
+    <div class="form-section">
+    <h2>Time</h2>
+    <div class="grid">
+      {{ field('timezone', 'UTC offset (hours)', type='number', extra='step="0.25"') }}
+      <div>
+        <label for="dst">DST</label>
+        <select id="dst" name="dst">
+          <option value="">— Not set —</option>
+          {% for code, label in [('E', 'Europe'), ('A', 'US/Canada'), ('S', 'South America'), ('O', 'Australia'), ('Z', 'New Zealand'), ('N', 'None'), ('U', 'Unknown')] %}
+            <option value="{{ code }}" {% if a.get('dst') == code %}selected{% endif %}>{{ code }} - {{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {{ field('tz_timezone', 'Time zone (e.g. Europe/Istanbul)', extra='maxlength="64"') }}
+    </div>
+    </div>
+
+    <div class="actions form-actions">
+      <button class="btn btn-primary" type="button">{{ 'Save changes' if is_edit else 'Add airport' }}</button>
+      <a class="btn" href="{{ url_for('airports.detail', airport_id=a.airport_id) if is_edit else url_for('airports.list_airports') }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

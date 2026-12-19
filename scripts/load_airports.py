@@ -1,9 +1,12 @@
 import csv
 import os
+from collections import Counter
+
 import mysql.connector
+from mysql.connector import errorcode
 from dotenv import load_dotenv
 
-# .env dosyasındaki ortam değişkenlerini yükle
+# .env dosyasındaki ayarları yükle
 load_dotenv()
 
 db_password = os.getenv("DB_PASSWORD")
@@ -20,9 +23,41 @@ DB_CONFIG = {
 
 DATA_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "airports.dat")
 VALID_DST = {"E", "A", "S", "O", "Z", "N", "U"}
+BATCH_SIZE = 500
+
+# Atlama nedenleri
+SKIP_BAD_ROW = "Eksik sutunlu satir"
+SKIP_NO_NAME = "Havalimani adi yok"
+SKIP_BAD_COORD = "Koordinat yok / hatali / aralik disi"
+SKIP_NO_COUNTRY = "Ulke country tablosunda bulunamadi"
+
+# Havalimanını ekler, varsa günceller
+INSERT_SQL = """
+    INSERT INTO airport (
+        airport_id, country_id, name, city, iata_code, icao_code,
+        latitude, longitude, altitude_ft, timezone, dst,
+        tz_timezone, airport_type, data_source
+    )
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new
+    ON DUPLICATE KEY UPDATE
+        country_id   = new.country_id,
+        name         = new.name,
+        city         = new.city,
+        iata_code    = new.iata_code,
+        icao_code    = new.icao_code,
+        latitude     = new.latitude,
+        longitude    = new.longitude,
+        altitude_ft  = new.altitude_ft,
+        timezone     = new.timezone,
+        dst          = new.dst,
+        tz_timezone  = new.tz_timezone,
+        airport_type = new.airport_type,
+        data_source  = new.data_source
+"""
 
 
 def clean_val(val):
+    # \N, boş ve "-" değerlerini None yapar
     if val is None:
         return None
     val = val.strip()
@@ -31,7 +66,75 @@ def clean_val(val):
     return val
 
 
+def to_float(val):
+    # Değeri float'a çevirir, olmazsa None döner
+    val = clean_val(val)
+    if val is None:
+        return None
+    try:
+        return float(val)
+    except ValueError:
+        return None
+
+
+def parse_row(row, country_map):
+    # Satırı tabloya uygun tuple'a çevirir; atlanacaksa (None, neden) döner
+    if not row or len(row) < 14:
+        return None, SKIP_BAD_ROW
+
+    try:
+        airport_id = int(row[0])
+    except ValueError:
+        return None, SKIP_BAD_ROW
+
+    name = clean_val(row[1])
+    if name is None:
+        return None, SKIP_NO_NAME
+
+    latitude = to_float(row[6])
+    longitude = to_float(row[7])
+    if (latitude is None or longitude is None
+            or not -90 <= latitude <= 90 or not -180 <= longitude <= 180):
+        return None, SKIP_BAD_COORD
+
+    # Ülke adını country_id ile eşleştir
+    country_name = clean_val(row[3])
+    country_id = country_map.get(country_name.lower()) if country_name else None
+    if country_id is None:
+        return None, SKIP_NO_COUNTRY
+
+    city = clean_val(row[2])
+    iata_code = clean_val(row[4])
+    icao_code = clean_val(row[5])
+
+    altitude = to_float(row[8])
+    altitude_ft = int(round(altitude)) if altitude is not None else None
+
+    timezone = to_float(row[9])
+
+    dst_raw = clean_val(row[10])
+    dst = dst_raw.upper() if dst_raw and dst_raw.upper() in VALID_DST else None
+
+    tz_timezone = clean_val(row[11])
+    airport_type = clean_val(row[12])
+    data_source = clean_val(row[13])
+
+    values = (
+        airport_id, country_id, name, city, iata_code, icao_code,
+        latitude, longitude, altitude_ft, timezone, dst,
+        tz_timezone, airport_type, data_source
+    )
+    return values, None
+
+
+def load_country_map(cur):
+    # Ülke adı (küçük harf) -> country_id
+    cur.execute("SELECT country_id, name FROM country;")
+    return {name.strip().lower(): cid for cid, name in cur.fetchall() if name}
+
+
 def load_airports():
+    # airports.dat dosyasını airport tablosuna yükler
     if not os.path.exists(DATA_PATH):
         print(f"Hata: Veri dosyasi bulunamadi -> {DATA_PATH}")
         return
@@ -40,91 +143,63 @@ def load_airports():
     conn = mysql.connector.connect(**DB_CONFIG)
     cur = conn.cursor()
 
-    # country tablosundan ulke adi -> country_id eslestirme haritasini cek
-    cur.execute("SELECT country_id, name FROM country;")
-    country_map = {name.strip().lower(): cid for cid, name in cur.fetchall() if name}
+    try:
+        try:
+            country_map = load_country_map(cur)
+        except mysql.connector.Error as err:
+            if err.errno == errorcode.ER_NO_SUCH_TABLE:
+                print("Hata: 'country' tablosu bulunamadi. Once country tablosunu olusturup doldurun.")
+                return
+            raise
 
-    inserted_count = 0
-    skipped_fk_count = 0
+        if not country_map:
+            print("Hata: 'country' tablosu bos. Once country tablosunu doldurun.")
+            return
 
-    with open(DATA_PATH, mode="r", encoding="utf-8") as f:
-        reader = csv.reader(f)
-        for row in reader:
-            if not row or len(row) < 14:
-                continue
+        total = 0
+        loaded = 0
+        skipped = Counter()
+        unmatched_countries = Counter()
+        batch = []
 
-            airport_id = int(row[0])
-            name = row[1].strip()
-            city = clean_val(row[2])
-            country_name = clean_val(row[3])
+        with open(DATA_PATH, mode="r", encoding="utf-8") as f:
+            for row in csv.reader(f):
+                total += 1
+                values, reason = parse_row(row, country_map)
+                if reason:
+                    skipped[reason] += 1
+                    if reason == SKIP_NO_COUNTRY:
+                        unmatched_countries[clean_val(row[3]) or "(bos)"] += 1
+                    continue
 
-            # Ulke adini country_id ile eslestir (Ortak Plan Kural 6 & 7)
-            country_id = country_map.get(country_name.lower()) if country_name else None
-            if country_id is None:
-                skipped_fk_count += 1
-                continue
+                # 500'lük gruplar halinde ekle
+                batch.append(values)
+                if len(batch) >= BATCH_SIZE:
+                    cur.executemany(INSERT_SQL, batch)
+                    loaded += len(batch)
+                    batch = []
 
-            iata_raw = clean_val(row[4])
-            iata_code = iata_raw if iata_raw and len(iata_raw) == 3 else None
+        if batch:
+            cur.executemany(INSERT_SQL, batch)
+            loaded += len(batch)
 
-            icao_raw = clean_val(row[5])
-            icao_code = icao_raw if icao_raw and len(icao_raw) == 4 else None
+        conn.commit()
+    except mysql.connector.Error as err:
+        conn.rollback()
+        print(f"Hata: Veritabani islemi basarisiz, degisiklikler geri alindi -> {err}")
+        raise
+    finally:
+        cur.close()
+        conn.close()
 
-            lat_raw = clean_val(row[6])
-            lon_raw = clean_val(row[7])
-            if lat_raw is None or lon_raw is None:
-                continue
-            latitude = float(lat_raw)
-            longitude = float(lon_raw)
-
-            alt_raw = clean_val(row[8])
-            altitude_ft = int(float(alt_raw)) if alt_raw is not None else None
-
-            tz_raw = clean_val(row[9])
-            timezone = float(tz_raw) if tz_raw is not None else None
-
-            dst_raw = clean_val(row[10])
-            dst = dst_raw.upper() if dst_raw and dst_raw.upper() in VALID_DST else None
-
-            tz_timezone = clean_val(row[11])
-            airport_type = clean_val(row[12])
-            data_source = clean_val(row[13])
-
-            # Parametreli Ham SQL INSERT (MySQL syntax, ORM yok)
-            cur.execute("""
-                INSERT INTO airport (
-                    airport_id, country_id, name, city, iata_code, icao_code,
-                    latitude, longitude, altitude_ft, timezone, dst,
-                    tz_timezone, airport_type, data_source
-                )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON DUPLICATE KEY UPDATE
-                    country_id = VALUES(country_id),
-                    name = VALUES(name),
-                    city = VALUES(city),
-                    iata_code = VALUES(iata_code),
-                    icao_code = VALUES(icao_code),
-                    latitude = VALUES(latitude),
-                    longitude = VALUES(longitude),
-                    altitude_ft = VALUES(altitude_ft),
-                    timezone = VALUES(timezone),
-                    dst = VALUES(dst),
-                    tz_timezone = VALUES(tz_timezone),
-                    airport_type = VALUES(airport_type),
-                    data_source = VALUES(data_source);
-            """, (
-                airport_id, country_id, name, city, iata_code, icao_code,
-                latitude, longitude, altitude_ft, timezone, dst,
-                tz_timezone, airport_type, data_source
-            ))
-
-            inserted_count += 1
-
-    conn.commit()
-    cur.close()
-    conn.close()
-    print(f"Basarili: Toplam {inserted_count} havalimani kaydi MySQL veritabanina aktarildi.")
-    print(f"Rapor Notu: Ulke eslesmesi bulunamadigi icin atlanan satir sayisi: {skipped_fk_count}")
+    print(f"Basarili: Toplam {loaded} havalimani kaydi MySQL veritabanina aktarildi (eklendi/guncellendi).")
+    print(f"Dosyadaki satir sayisi: {total}")
+    for reason, count in skipped.most_common():
+        print(f"Rapor Notu: Atlanan satir ({reason}): {count}")
+    if unmatched_countries:
+        print("Eslesmeyen ulke adlari (en cok 10):")
+        for name, count in unmatched_countries.most_common(10):
+            print(f"    {name}: {count}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ airport.name }} – Airports{% endblock %}
+{% block sign %}
+<div class="sign">
+  <div class="wrap airport-title">
+    <span class="code-big">{{ airport.iata_code or airport.icao_code or '—' }}</span>
+    <div>
+      <h1>{{ airport.name }}</h1>
+      <p>{{ [airport.city, airport.country_name] | select | join(', ') }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="sign-head">
+  <a href="{{ url_for('airports.list_airports') }}">All airports</a>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('airports.edit_airport', airport_id=airport.airport_id) }}">Edit</a>
+    <button class="btn btn-danger" type="button">Delete</button>
+  </div>
+</div>
+
+<div class="detail">
+  <div>
+    <h2>Location</h2>
+    {# Harita ve havalimanının konumu #}
+    <div class="map">
+      <img src="{{ url_for('static', filename='world-map.svg') }}" width="360" height="145" alt="World map with the airport marked">
+      {% if -60 <= airport.latitude <= 85 %}
+      <svg class="pin" viewBox="0 0 24 48" aria-hidden="true" style="left:{{ (airport.longitude + 180) / 360 * 100 }}%; top:{{ (85 - airport.latitude) / 145 * 100 }}%;">
+        <path class="needle" d="M10 18h4l-1.2 29h-1.6z"/>
+        <circle class="pin-head" cx="12" cy="11" r="9.5"/>
+        <circle cx="9" cy="8" r="2.5" fill="#fff" opacity=".7"/>
+      </svg>
+      {% endif %}
+    </div>
+    <dl style="margin-top:12px;">
+      <dt>Latitude</dt><dd>{{ airport.latitude }}</dd>
+      <dt>Longitude</dt><dd>{{ airport.longitude }}</dd>
+      <dt>Altitude</dt><dd>{{ airport.altitude_ft }} ft</dd>
+    </dl>
+  </div>
+
+  <div>
+    <h2>Details</h2>
+    <dl>
+      <dt>ID</dt><dd>{{ airport.airport_id }}</dd>
+      <dt>IATA code</dt><dd>{{ airport.iata_code or '—' }}</dd>
+      <dt>ICAO code</dt><dd>{{ airport.icao_code or '—' }}</dd>
+      <dt>UTC offset</dt><dd>{{ airport.timezone }}</dd>
+      <dt>DST</dt><dd>{{ airport.dst or '—' }}</dd>
+      <dt>Time zone</dt><dd>{{ airport.tz_timezone or '—' }}</dd>
+      <dt>Type</dt><dd>{{ airport.airport_type or '—' }}</dd>
+      <dt>Data source</dt><dd>{{ airport.data_source or '—' }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}
