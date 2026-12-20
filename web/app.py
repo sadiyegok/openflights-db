@@ -1,12 +1,18 @@
+import os
+
 from flask import Flask, render_template
 
 # Modüller: her ekip üyesi kendi modülünü buraya ekler
 from web.airports.views import bp as airports_bp
+from web.routes.views import bp as routes_bp
 
 app = Flask(__name__)
+# Needed for flash messages and sessions (set SECRET_KEY in .env)
+app.secret_key = os.getenv("SECRET_KEY", "dev-only-secret")
 
 # Modülleri siteye bağla
 app.register_blueprint(airports_bp)  # Airports
+app.register_blueprint(routes_bp)  # Routes
 
 
 @app.route("/")
