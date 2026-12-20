@@ -1,0 +1,75 @@
+{% extends "base.html" %} {% block title %}{{ route.source_iata }} → {{
+route.dest_iata }} – Routes{% endblock %} {% block sign %}
+<div class="sign">
+  <div class="wrap airport-title">
+    <span class="code-big">{{ route.source_iata or '—' }}</span>
+    <span class="code-big">{{ route.dest_iata or '—' }}</span>
+    <div>
+      <h1>
+        {{ route.source_city or route.source_airport }} → {{ route.dest_city or
+        route.dest_airport }}
+      </h1>
+      <p>{{ route.airline_name or 'Unknown airline' }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block content %} {% include "routes/_messages.html" %}
+<div class="sign-head">
+  <a href="{{ url_for('routes.list_routes') }}">All routes</a>
+  <div class="actions">
+    <a
+      class="btn btn-primary"
+      href="{{ url_for('routes.edit_route', route_id=route.route_id) }}"
+      >Edit</a
+    >
+    {# DELETE: POST form + confirm box #}
+    <form
+      class="inline"
+      method="post"
+      action="{{ url_for('routes.delete_route', route_id=route.route_id) }}"
+      onsubmit="return confirm('Delete route #{{ route.route_id }}? This cannot be undone.');"
+    >
+      <button class="btn btn-danger" type="submit">Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="detail">
+  <div>
+    <h2>Flight</h2>
+    <dl>
+      <dt>From</dt>
+      <dd>{{ route.source_airport }} ({{ route.source_iata or '—' }})</dd>
+      <dt>To</dt>
+      <dd>{{ route.dest_airport }} ({{ route.dest_iata or '—' }})</dd>
+      <dt>Distance</dt>
+      <dd>
+        {% if route.distance_km %}{{ "{:,}".format(route.distance_km) }} km{%
+        else %}—{% endif %}
+      </dd>
+      <dt>Est. time</dt>
+      <dd>
+        {% if route.est_duration_min %}{{ route.est_duration_min // 60 }}h {{
+        route.est_duration_min % 60 }}m{% else %}—{% endif %}
+      </dd>
+      <dt>Notes</dt>
+      <dd>{{ route.notes or '—' }}</dd>
+    </dl>
+  </div>
+  <div>
+    <h2>Details</h2>
+    <dl>
+      <dt>ID</dt>
+      <dd>{{ route.route_id }}</dd>
+      <dt>Airline</dt>
+      <dd>{{ route.airline_name or '—' }}</dd>
+      <dt>Stops</dt>
+      <dd>{{ 'Direct' if route.stops == 0 else route.stops }}</dd>
+      <dt>Codeshare</dt>
+      <dd>{{ 'Yes' if route.codeshare else 'No' }}</dd>
+      <dt>Status</dt>
+      <dd>{{ route.status | capitalize }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

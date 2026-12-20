@@ -12,7 +12,7 @@ CREATE TABLE route (
   distance_km       INT,                         -- distance in km
   est_duration_min  INT,                         -- estimated flight time in minutes
   status            VARCHAR(20) DEFAULT 'active',
-
+  notes             VARCHAR(500),                -- free text notes (shown in a text area)
   PRIMARY KEY (route_id),
 
   -- the same airline cannot have the same route twice

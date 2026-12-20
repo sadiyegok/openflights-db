@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Routes – OpenFlights DB{% endblock %}
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+      <h1>Routes</h1>
+      <a class="btn btn-primary" href="{{ url_for('routes.new_route') }}">Add route</a>
+    </div>
+
+    {# Search form (GET: the filters stay in the address bar) #}
+    <form class="filters" method="get" action="{{ url_for('routes.list_routes') }}">
+      <div><label for="source">From (IATA)</label>
+        <input id="source" name="source" maxlength="3" placeholder="e.g. ESB" value="{{ filters.source or '' }}"></div>
+      <div><label for="dest">To (IATA)</label>
+        <input id="dest" name="dest" maxlength="3" placeholder="e.g. LHR" value="{{ filters.dest or '' }}"></div>
+      <div><label for="airline">Airline</label>
+        <select id="airline" name="airline">
+          <option value="">All airlines</option>
+          {% for al in airlines %}
+            <option value="{{ al.airline_id }}" {% if filters.airline == al.airline_id %}selected{% endif %}>{{ al.name }}</option>
+          {% endfor %}
+        </select></div>
+      <div><label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">All</option>
+          {% for s in statuses %}
+            <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s | capitalize }}</option>
+          {% endfor %}
+        </select></div>
+      <div><span class="label">Stops</span>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="stops" value="" {% if filters.stops is none %}checked{% endif %}> Any</label>
+          <label class="choice"><input type="radio" name="stops" value="0" {% if filters.stops == 0 %}checked{% endif %}> Direct</label>
+          <label class="choice"><input type="radio" name="stops" value="1" {% if filters.stops == 1 %}checked{% endif %}> 1</label>
+        </div></div>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a class="btn" href="{{ url_for('routes.list_routes') }}">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% include "routes/_messages.html" %}
+<p class="muted">{{ "{:,}".format(total) }} routes found (page {{ page }} of {{ total_pages }})</p>
+
+{% if routes %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>From</th><th>To</th><th>Airline</th>
+        <th class="num">Distance</th><th class="num">Est. time</th><th>Stops</th><th>Status</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in routes %}
+      <tr>
+        <td><span class="code">{{ r.source_iata or '—' }}</span><div class="muted">{{ r.source_city or '' }}</div></td>
+        <td><span class="code">{{ r.dest_iata or '—' }}</span><div class="muted">{{ r.dest_city or '' }}</div></td>
+        <td>
+          <a class="place" href="{{ url_for('routes.detail', route_id=r.route_id) }}">{{ r.airline_name or 'Unknown airline' }}</a>
+          <div class="muted">#{{ r.route_id }}{% if r.codeshare %} · codeshare{% endif %}</div>
+        </td>
+        <td class="num">{% if r.distance_km %}{{ "{:,}".format(r.distance_km) }} km{% else %}—{% endif %}</td>
+        <td class="num">{% if r.est_duration_min %}{{ r.est_duration_min // 60 }}h {{ r.est_duration_min % 60 }}m{% else %}—{% endif %}</td>
+        <td>{{ 'Direct' if r.stops == 0 else r.stops }}</td>
+        <td>{{ r.status | capitalize }}</td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-sm" href="{{ url_for('routes.edit_route', route_id=r.route_id) }}">Edit</a>
+            <form class="inline" method="post" action="{{ url_for('routes.delete_route', route_id=r.route_id) }}"
+                  onsubmit="return confirm('Delete route #{{ r.route_id }}? This cannot be undone.');">
+              <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# Pagination: the filters stay in the links #}
+<div class="pager">
+  {% if page > 1 %}
+    <a class="btn btn-sm" href="{{ url_for('routes.list_routes', page=page-1, **link_args) }}">Previous</a>
+  {% endif %}
+  <span class="muted">Page {{ page }} of {{ total_pages }}</span>
+  {% if page < total_pages %}
+    <a class="btn btn-sm" href="{{ url_for('routes.list_routes', page=page+1, **link_args) }}">Next</a>
+  {% endif %}
+</div>
+{% else %}
+<p>No routes match your search.</p>
+{% endif %}
+{% endblock %}

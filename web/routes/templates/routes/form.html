@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% set is_edit = route is not none %}
+{% block title %}{{ 'Edit route' if is_edit else 'Add route' }} – OpenFlights DB{% endblock %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <h1>{{ 'Edit route' if is_edit else 'Add route' }}</h1>
+    {% if is_edit %}<p>#{{ route.route_id }} · {{ route.source_iata }} → {{ route.dest_iata }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{# Error text under a field #}
+{% macro error(name) %}
+  {% if errors.get(name) %}<div class="error-text">{{ errors[name] }}</div>{% endif %}
+{% endmacro %}
+
+{% block content %}
+{% include "routes/_messages.html" %}
+{% if errors %}<div class="flash flash-error">Please fix the fields marked in red.</div>{% endif %}
+
+<form method="post"
+      action="{{ url_for('routes.update_route', route_id=route.route_id) if is_edit else url_for('routes.create_route') }}">
+  <div class="form-section">
+    <h2>Airports</h2>
+    <div class="grid">
+      <div class="{{ 'field-error' if errors.get('source_iata') }}">
+        <label for="source_iata">From (IATA code) *</label>
+        <input id="source_iata" name="source_iata" maxlength="3" required pattern="[A-Za-z]{3}"
+               placeholder="e.g. ESB" value="{{ values.get('source_iata', '') }}">
+        {{ error('source_iata') }}
+      </div>
+      <div class="{{ 'field-error' if errors.get('dest_iata') }}">
+        <label for="dest_iata">To (IATA code) *</label>
+        <input id="dest_iata" name="dest_iata" maxlength="3" required pattern="[A-Za-z]{3}"
+               placeholder="e.g. LHR" value="{{ values.get('dest_iata', '') }}">
+        {{ error('dest_iata') }}
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Flight</h2>
+    <div class="grid">
+      <div class="{{ 'field-error' if errors.get('airline_id') }}">
+        <label for="airline_id">Airline</label>
+        <select id="airline_id" name="airline_id">
+          <option value="">— No airline —</option>
+          {% for al in airlines %}
+            <option value="{{ al.airline_id }}" {% if values.get('airline_id') == al.airline_id|string %}selected{% endif %}>{{ al.name }}</option>
+          {% endfor %}
+        </select>
+        {{ error('airline_id') }}
+      </div>
+      <div class="{{ 'field-error' if errors.get('status') }}">
+        <label for="status">Status *</label>
+        <select id="status" name="status">
+          {% for s in statuses %}
+            <option value="{{ s }}" {% if values.get('status') == s %}selected{% endif %}>{{ s | capitalize }}</option>
+          {% endfor %}
+        </select>
+        {{ error('status') }}
+      </div>
+      <div>
+        <span class="label">Stops *</span>
+        <div class="choices">
+          {% for n in stop_choices %}
+            <label class="choice"><input type="radio" name="stops" value="{{ n }}" {% if values.get('stops') == n|string %}checked{% endif %}>
+              {{ 'Direct' if n == 0 else n }}</label>
+          {% endfor %}
+        </div>
+        {{ error('stops') }}
+      </div>
+      <div>
+        <span class="label">Codeshare</span>
+        <label class="choice"><input type="checkbox" name="codeshare" {% if values.get('codeshare') %}checked{% endif %}>
+          Sold together with another airline</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Notes</h2>
+    <div class="{{ 'field-error' if errors.get('notes') }}">
+      <label for="notes">Notes (optional, max {{ notes_max }} characters)</label>
+      <textarea id="notes" name="notes" rows="4" maxlength="{{ notes_max }}">{{ values.get('notes', '') }}</textarea>
+      {{ error('notes') }}
+      <p class="muted">Distance and flight time are calculated from the airport locations.</p>
+    </div>
+  </div>
+
+  <div class="actions form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Save changes' if is_edit else 'Add route' }}</button>
+    <a class="btn" href="{{ url_for('routes.detail', route_id=route.route_id) if is_edit else url_for('routes.list_routes') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
