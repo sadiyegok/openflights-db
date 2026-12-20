@@ -122,3 +122,12 @@ dd { font-weight: 600; overflow-wrap: anywhere; }
   .filters { grid-template-columns: repeat(2, 1fr); }
   .detail, .form-section { grid-template-columns: 1fr; }
 }
+
+/* Radio buttons, checkboxes and text areas (shared by all modules) */
+.label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px 18px; min-height: 44px; align-items: center; }
+.choice { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; font-size: 16px; margin: 0; cursor: pointer; }
+.choice input { width: 20px; min-height: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+textarea { width: 100%; padding: 8px 11px; border: 1px solid #85857f; border-radius: 4px;
+           background: #fff; color: var(--ink); font: inherit; resize: vertical; }
+.field-error textarea { border-color: var(--danger); }

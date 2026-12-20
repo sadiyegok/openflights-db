@@ -1,7 +1,5 @@
 -- =========================================
 -- CRUD QUERIES FOR THE ROUTE TABLE
--- Database: MySQL 8 | Driver: mysql-connector-python
--- %s = a value that comes from Python (safe against SQL injection)
 -- =========================================
 
 
@@ -27,7 +25,7 @@ SELECT r.route_id,
        r.est_duration_min,
        r.status
 FROM route r
-LEFT JOIN airline al ON r.airline_id = al.airline_id
+LEFT JOIN airlines al ON r.airline_id = al.airline_id
 JOIN airport src     ON r.source_airport_id = src.airport_id
 JOIN airport dst     ON r.dest_airport_id   = dst.airport_id
 WHERE (%s IS NULL OR src.iata_code = %s)
@@ -67,7 +65,7 @@ SELECT r.route_id,
        r.est_duration_min,
        r.status
 FROM route r
-LEFT JOIN airline al ON r.airline_id = al.airline_id
+LEFT JOIN airlines al ON r.airline_id = al.airline_id
 JOIN airport src     ON r.source_airport_id = src.airport_id
 JOIN airport dst     ON r.dest_airport_id   = dst.airport_id
 WHERE r.route_id = %s;
@@ -83,7 +81,6 @@ WHERE airport_id IN (%s, %s);
 -- =========================================
 
 -- CHECK before CREATE / UPDATE: does the same route already exist?
--- <=> is "NULL-safe equal": NULL <=> NULL is TRUE (normal = gives NULL)
 -- Last parameter: the route_id that is being edited (use 0 when adding a new route)
 SELECT COUNT(*) AS same_routes
 FROM route
@@ -102,7 +99,6 @@ VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
 -- UPDATE
 -- =========================================
 
--- UPDATE: Change all fields of a route
 UPDATE route
 SET airline_id        = %s,
     source_airport_id = %s,
@@ -146,7 +142,7 @@ LIMIT 10;
 -- STAT 2: Top 10 airlines with the most routes
 SELECT al.airline_id, al.name AS airline_name, COUNT(*) AS route_count
 FROM route r
-JOIN airline al ON r.airline_id = al.airline_id
+JOIN airlines al ON r.airline_id = al.airline_id
 GROUP BY al.airline_id, al.name
 ORDER BY route_count DESC
 LIMIT 10;
@@ -157,7 +153,7 @@ SELECT r.route_id, al.name AS airline_name,
        dst.iata_code AS dest_iata,  dst.city AS dest_city,
        r.distance_km, r.est_duration_min
 FROM route r
-LEFT JOIN airline al ON r.airline_id = al.airline_id
+LEFT JOIN airlines al ON r.airline_id = al.airline_id
 JOIN airport src     ON r.source_airport_id = src.airport_id
 JOIN airport dst     ON r.dest_airport_id   = dst.airport_id
 WHERE r.distance_km IS NOT NULL

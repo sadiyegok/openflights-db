@@ -1,7 +1,5 @@
 # Step 2 of the route loader:
 # read routes.dat, clean it and insert the routes into the route table.
-# Run it from the repo folder:  python load/load_routes.py
-# The airport and airline tables must be loaded first.
 import csv
 import math
 import os
@@ -9,7 +7,7 @@ import os
 import mysql.connector
 from dotenv import load_dotenv
 
-# read the database settings from the .env file (same as the other loaders)
+# read the database settings from the .env file 
 load_dotenv()
 
 db_password = os.getenv("DB_PASSWORD")
@@ -61,7 +59,7 @@ def load_routes():
         airports[airport_id] = (float(lat), float(lon))
 
     # airlines that are really in the database
-    cur.execute("SELECT airline_id FROM airline")
+    cur.execute("SELECT airline_id FROM airlines")
     airline_ids = {row[0] for row in cur.fetchall()}
 
     total = 0
@@ -125,7 +123,7 @@ def load_routes():
             new_rows.append((airline_id, source_id, dest_id, codeshare,
                              stops, distance_km, est_duration_min, "active"))
 
-    # insert 1000 rows at a time (much faster than one by one)
+    # insert 1000 rows at a time (much faster)
     sql = """
         INSERT INTO route (airline_id, source_airport_id, dest_airport_id, codeshare,
                            stops, distance_km, est_duration_min, status)
