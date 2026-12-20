@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Airports – OpenFlights DB{% endblock %}
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+      <h1>Airports</h1>
+      <a class="btn btn-primary" href="{{ url_for('airports.new_airport') }}">Add airport</a>
+    </div>
+
+    {# Arama ve filtre formu #}
+    <form class="filters">
+      <div><label for="name">Name</label>
+        <input id="name" name="name" placeholder="e.g. Istanbul"></div>
+      <div><label for="city">City</label>
+        <input id="city" name="city"></div>
+      <div><label for="country_id">Country</label>
+        <select id="country_id" name="country_id">
+          <option value="">All countries</option>
+        </select></div>
+      <div><label for="iata_code">IATA</label>
+        <input id="iata_code" name="iata_code" maxlength="3"></div>
+      <div><label for="icao_code">ICAO</label>
+        <input id="icao_code" name="icao_code" maxlength="4"></div>
+      <div class="actions">
+        <button class="btn btn-primary" type="button">Search</button>
+        <button class="btn" type="button">Clear</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<p class="muted">{{ total }} airports found (showing {{ airports | length }})</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>IATA</th><th>Airport</th><th>Country</th><th>ICAO</th>
+        <th class="num">Latitude</th><th class="num">Longitude</th><th class="num">Altitude (ft)</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in airports %}
+      <tr>
+        <td><span class="code">{{ a.iata_code or '—' }}</span></td>
+        <td>
+          <a class="place" href="{{ url_for('airports.detail', airport_id=a.airport_id) }}">{{ a.name }}</a>
+          <div class="muted">{{ a.city or '—' }}</div>
+        </td>
+        <td>{{ a.country_name or '—' }}</td>
+        <td>{{ a.icao_code or '—' }}</td>
+        <td class="num">{{ a.latitude }}</td>
+        <td class="num">{{ a.longitude }}</td>
+        <td class="num">{{ a.altitude_ft }}</td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-sm" href="{{ url_for('airports.edit_airport', airport_id=a.airport_id) }}">Edit</a>
+            <button class="btn btn-sm btn-danger" type="button">Delete</button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# Sayfalama #}
+<div class="pager">
+  <button class="btn btn-sm" type="button">Previous</button>
+  <span class="muted">Page 1 of 1</span>
+  <button class="btn btn-sm" type="button">Next</button>
+</div>
+{% endblock %}
