@@ -281,3 +281,43 @@ def delete_route(route_id):
     else:
         flash(f"Route #{route_id} was not found.", "error")
     return redirect(url_for("routes.list_routes"))
+
+
+
+# ---------- EXTRA: statistics and one-stop search ----------
+
+@bp.get("/stats")
+def stats():
+    # One-stop search form (GET). Both codes are checked before the query.
+    source = request.args.get("source", "").strip().upper()
+    dest = request.args.get("dest", "").strip().upper()
+    searched = bool(source or dest)
+    errors = {}
+    connections = []
+    direct_count = 0
+
+    if searched:
+        with get_cursor() as cur:
+            for field, code, label in (("source", source, "From"), ("dest", dest, "To")):
+                if not IATA_PATTERN.match(code):
+                    errors[field] = "Use a 3-letter IATA code (for example ESB)."
+                else:
+                    cur.execute(queries.GET_AIRPORT_BY_IATA, (code,))
+                    if cur.fetchone() is None:
+                        errors[field] = f"No airport with the code {code}."
+            if not errors and source == dest:
+                errors["dest"] = "Arrival must be different from departure."
+
+            if not errors:
+                cur.execute(queries.DIRECT_ROUTE_COUNT, (source, dest))
+                direct_count = cur.fetchone()["n"]
+                cur.execute(queries.ONE_STOP_CONNECTIONS, (source, dest))
+                connections = cur.fetchall()
+
+    with get_cursor() as cur:
+        cur.execute(queries.BUSIEST_AIRPORTS)
+        busiest = cur.fetchall()
+
+    return render_template("routes/stats.html", source=source, dest=dest, searched=searched,
+                           errors=errors, connections=connections,
+                           direct_count=direct_count, busiest=busiest)

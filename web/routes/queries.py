@@ -111,3 +111,49 @@ UPDATE_ROUTE = """
 DELETE_ROUTE = """
     DELETE FROM route WHERE route_id = %s
 """
+
+
+
+# ---------- EXTRA: statistics page ----------
+
+# Top 10 busiest airports (most departing routes)
+BUSIEST_AIRPORTS = """
+    SELECT src.airport_id, src.name, src.iata_code, src.city,
+           COUNT(*) AS route_count
+    FROM route r
+    JOIN airport src ON r.source_airport_id = src.airport_id
+    GROUP BY src.airport_id, src.name, src.iata_code, src.city
+    ORDER BY route_count DESC
+    LIMIT 10
+"""
+
+# Number of direct routes from A to B
+# Parameters: A's IATA, B's IATA
+DIRECT_ROUTE_COUNT = """
+    SELECT COUNT(*) AS n
+    FROM route r
+    JOIN airport a ON r.source_airport_id = a.airport_id
+    JOIN airport b ON r.dest_airport_id   = b.airport_id
+    WHERE a.iata_code = %s AND b.iata_code = %s
+"""
+
+# One-stop connections (SELF-JOIN: the route table is used two times)
+# r1 = first flight (A -> X), r2 = second flight (X -> B)
+# Parameters: A's IATA, B's IATA
+ONE_STOP_CONNECTIONS = """
+    SELECT mid.iata_code AS via_iata,
+           mid.name      AS via_airport,
+           mid.city      AS via_city,
+           MIN(r1.distance_km + r2.distance_km) AS total_km,
+           COUNT(*) AS options
+    FROM route r1
+    JOIN route r2    ON r1.dest_airport_id = r2.source_airport_id
+    JOIN airport a   ON r1.source_airport_id = a.airport_id
+    JOIN airport mid ON r1.dest_airport_id   = mid.airport_id
+    JOIN airport b   ON r2.dest_airport_id   = b.airport_id
+    WHERE a.iata_code = %s
+      AND b.iata_code = %s
+    GROUP BY mid.airport_id, mid.iata_code, mid.name, mid.city
+    ORDER BY total_km
+    LIMIT 10
+"""
