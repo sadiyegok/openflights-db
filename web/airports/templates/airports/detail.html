@@ -13,6 +13,10 @@
 {% endblock %}
 
 {% block content %}
+{# Başarı / hata mesajları #}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div class="flash flash-{{ category }}">{{ message }}</div>
+{% endfor %}
 <div class="sign-head">
   <a href="{{ url_for('airports.list_airports') }}">All airports</a>
   <div class="actions">
@@ -38,7 +42,7 @@
     <dl style="margin-top:12px;">
       <dt>Latitude</dt><dd>{{ airport.latitude }}</dd>
       <dt>Longitude</dt><dd>{{ airport.longitude }}</dd>
-      <dt>Altitude</dt><dd>{{ airport.altitude_ft }} ft</dd>
+      <dt>Altitude</dt><dd>{% if airport.altitude_ft is not none %}{{ airport.altitude_ft }} ft{% else %}—{% endif %}</dd>
     </dl>
   </div>
 
@@ -48,7 +52,7 @@
       <dt>ID</dt><dd>{{ airport.airport_id }}</dd>
       <dt>IATA code</dt><dd>{{ airport.iata_code or '—' }}</dd>
       <dt>ICAO code</dt><dd>{{ airport.icao_code or '—' }}</dd>
-      <dt>UTC offset</dt><dd>{{ airport.timezone }}</dd>
+      <dt>UTC offset</dt><dd>{{ airport.timezone if airport.timezone is not none else '—' }}</dd>
       <dt>DST</dt><dd>{{ airport.dst or '—' }}</dd>
       <dt>Time zone</dt><dd>{{ airport.tz_timezone or '—' }}</dd>
       <dt>Type</dt><dd>{{ airport.airport_type or '—' }}</dd>

@@ -124,7 +124,6 @@ WHERE (%s IS NULL OR a.name LIKE CONCAT('%', %s, '%'))
   AND (%s IS NULL OR a.country_id = %s)
   AND (%s IS NULL OR a.iata_code = %s)
   AND (%s IS NULL OR a.icao_code = %s)
-  AND (%s IS NULL OR a.airport_type = %s)
 ORDER BY a.name ASC, a.airport_id ASC
 LIMIT %s OFFSET %s;
 
@@ -135,8 +134,7 @@ WHERE (%s IS NULL OR a.name LIKE CONCAT('%', %s, '%'))
   AND (%s IS NULL OR a.city LIKE CONCAT('%', %s, '%'))
   AND (%s IS NULL OR a.country_id = %s)
   AND (%s IS NULL OR a.iata_code = %s)
-  AND (%s IS NULL OR a.icao_code = %s)
-  AND (%s IS NULL OR a.airport_type = %s);
+  AND (%s IS NULL OR a.icao_code = %s);
 
 -- 2.8 List countries for the dropdown
 SELECT country_id, name

@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 {% set is_edit = airport is not none %}
-{% set a = airport or {} %}
 {% block title %}{{ 'Edit airport' if is_edit else 'Add airport' }} – OpenFlights DB{% endblock %}
+
+{# Alanın altındaki hata mesajı #}
+{% macro error(name) %}
+  {% if errors.get(name) %}<div class="error-text">{{ errors[name] }}</div>{% endif %}
+{% endmacro %}
 
 {# Etiketli metin alanı #}
 {% macro field(name, label, type='text', required=false, extra='') %}
-  <div>
+  <div class="{{ 'field-error' if errors.get(name) }}">
     <label for="{{ name }}">{{ label }}{% if required %} *{% endif %}</label>
-    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ a.get(name, '') if a.get(name) is not none else '' }}" {{ extra | safe }}>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ form.get(name, '') }}" {% if required %}required{% endif %} {{ extra | safe }}>
+    {{ error(name) }}
   </div>
 {% endmacro %}
 
@@ -15,31 +20,40 @@
 <div class="sign">
   <div class="wrap">
     <h1>{{ 'Edit airport' if is_edit else 'Add airport' }}</h1>
-    {% if is_edit %}<p>{{ a.name }}</p>{% endif %}
+    {% if is_edit %}<p>{{ airport.name }}</p>{% endif %}
   </div>
 </div>
 {% endblock %}
 
 {% block content %}
-  <form>
+  {% if errors %}
+  <div class="flash flash-error">{{ errors.get('_form') or 'Please fix the fields marked in red.' }}</div>
+  {% endif %}
+
+  <form {% if not is_edit %}method="post" action="{{ url_for('airports.create_airport') }}"{% endif %}>
     <div class="form-section">
     <h2>General</h2>
     <div class="grid">
       {{ field('name', 'Name', required=true, extra='maxlength="255"') }}
       {{ field('city', 'City', extra='maxlength="150"') }}
-      <div>
+      <div class="{{ 'field-error' if errors.get('country_id') }}">
         <label for="country_id">Country</label>
         <select id="country_id" name="country_id">
-          <option value="">{{ a.get('country_name') or '— Not set —' }}</option>
-        </select>
-      </div>
-      <div>
-        <label for="airport_type">Type *</label>
-        <select id="airport_type" name="airport_type">
-          {% for t in ['airport', 'station', 'port', 'unknown'] %}
-            <option {% if a.get('airport_type', 'airport') == t %}selected{% endif %}>{{ t }}</option>
+          <option value="">— Not set —</option>
+          {% for c in countries %}
+            <option value="{{ c.country_id }}" {% if form.get('country_id') == c.country_id | string %}selected{% endif %}>{{ c.name }}</option>
           {% endfor %}
         </select>
+        {{ error('country_id') }}
+      </div>
+      <div class="{{ 'field-error' if errors.get('airport_type') }}">
+        <label for="airport_type">Type *</label>
+        <select id="airport_type" name="airport_type">
+          {% for t in airport_types %}
+            <option value="{{ t }}" {% if form.get('airport_type', 'airport') == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+        {{ error('airport_type') }}
       </div>
       {{ field('iata_code', 'IATA code', extra='maxlength="3"') }}
       {{ field('icao_code', 'ICAO code', extra='maxlength="4"') }}
@@ -49,32 +63,33 @@
     <div class="form-section">
     <h2>Location</h2>
     <div class="grid">
-      {{ field('latitude', 'Latitude', type='number', required=true, extra='step="any"') }}
-      {{ field('longitude', 'Longitude', type='number', required=true, extra='step="any"') }}
-      {{ field('altitude_ft', 'Altitude (ft)', type='number') }}
+      {{ field('latitude', 'Latitude', type='number', required=true, extra='step="any" min="-90" max="90"') }}
+      {{ field('longitude', 'Longitude', type='number', required=true, extra='step="any" min="-180" max="180"') }}
+      {{ field('altitude_ft', 'Altitude (ft)', type='number', extra='min="-1500" max="30000"') }}
     </div>
     </div>
 
     <div class="form-section">
     <h2>Time</h2>
     <div class="grid">
-      {{ field('timezone', 'UTC offset (hours)', type='number', extra='step="0.25"') }}
-      <div>
+      {{ field('timezone', 'UTC offset (hours)', type='number', extra='step="0.25" min="-12" max="14"') }}
+      <div class="{{ 'field-error' if errors.get('dst') }}">
         <label for="dst">DST</label>
         <select id="dst" name="dst">
           <option value="">— Not set —</option>
-          {% for code, label in [('E', 'Europe'), ('A', 'US/Canada'), ('S', 'South America'), ('O', 'Australia'), ('Z', 'New Zealand'), ('N', 'None'), ('U', 'Unknown')] %}
-            <option value="{{ code }}" {% if a.get('dst') == code %}selected{% endif %}>{{ code }} - {{ label }}</option>
+          {% for code, label in dst_choices.items() %}
+            <option value="{{ code }}" {% if form.get('dst') == code %}selected{% endif %}>{{ code }} - {{ label }}</option>
           {% endfor %}
         </select>
+        {{ error('dst') }}
       </div>
       {{ field('tz_timezone', 'Time zone (e.g. Europe/Istanbul)', extra='maxlength="64"') }}
     </div>
     </div>
 
     <div class="actions form-actions">
-      <button class="btn btn-primary" type="button">{{ 'Save changes' if is_edit else 'Add airport' }}</button>
-      <a class="btn" href="{{ url_for('airports.detail', airport_id=a.airport_id) if is_edit else url_for('airports.list_airports') }}">Cancel</a>
+      <button class="btn btn-primary" type="{{ 'button' if is_edit else 'submit' }}">{{ 'Save changes' if is_edit else 'Add airport' }}</button>
+      <a class="btn" href="{{ url_for('airports.detail', airport_id=airport.airport_id) if is_edit else url_for('airports.list_airports') }}">Cancel</a>
     </div>
   </form>
 {% endblock %}
