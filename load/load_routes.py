@@ -1,3 +1,4 @@
+# Author: Sadiye Gök
 # Step 2 of the route loader:
 # read routes.dat, clean it and insert the routes into the route table.
 import csv
