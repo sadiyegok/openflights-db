@@ -1,3 +1,4 @@
+# Author: Sadiye Gök
 # Raw SQL queries of the routes module (same as queries/route_queries.sql)
 # Every value from the user is sent with %s (parameterized -> no SQL injection)
 

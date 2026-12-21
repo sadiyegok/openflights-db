@@ -1,5 +1,6 @@
 -- =========================================
 -- ROUTE TABLE
+-- Author: Sadiye Gök
 -- One row = one flight line of an airline between two airports
 -- =========================================
 CREATE TABLE route (

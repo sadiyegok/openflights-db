@@ -1,3 +1,4 @@
+# Author: Sadiye Gök
 # Step 1 of the route loader:
 # read routes.dat and check the data before we put it into the database
 import csv
