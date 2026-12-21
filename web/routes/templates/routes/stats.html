@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Route statistics – OpenFlights DB{% endblock %}
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+      <h1>Route statistics</h1>
+      <a class="btn" href="{{ url_for('routes.list_routes') }}">All routes</a>
+    </div>
+    <p>Find one-stop connections between two airports, and see the busiest airports.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="form-section">
+  <h2>One-stop connections</h2>
+  <div>
+    {# GET form: the search stays in the address bar #}
+    <form method="get" action="{{ url_for('routes.stats') }}">
+      <div class="grid">
+        <div class="{{ 'field-error' if errors.get('source') }}">
+          <label for="source">From (IATA code)</label>
+          <input id="source" name="source" maxlength="3" required pattern="[A-Za-z]{3}"
+                 placeholder="e.g. ESB" value="{{ source }}">
+          {% if errors.get('source') %}<div class="error-text">{{ errors.source }}</div>{% endif %}
+        </div>
+        <div class="{{ 'field-error' if errors.get('dest') }}">
+          <label for="dest">To (IATA code)</label>
+          <input id="dest" name="dest" maxlength="3" required pattern="[A-Za-z]{3}"
+                 placeholder="e.g. JFK" value="{{ dest }}">
+          {% if errors.get('dest') %}<div class="error-text">{{ errors.dest }}</div>{% endif %}
+        </div>
+        <div class="actions" style="align-self: end;">
+          <button class="btn btn-primary" type="submit">Find connections</button>
+        </div>
+      </div>
+    </form>
+
+    {% if searched and not errors %}
+      <p class="muted" style="margin-top: 20px;">
+        {% if direct_count %}
+          There {{ 'is' if direct_count == 1 else 'are' }} also {{ direct_count }} direct
+          route{{ '' if direct_count == 1 else 's' }}:
+          <a href="{{ url_for('routes.list_routes', source=source, dest=dest) }}">see direct routes</a>.
+        {% else %}
+          There is no direct route from {{ source }} to {{ dest }}.
+        {% endif %}
+      </p>
+
+      {% if connections %}
+      <div class="table-wrap" style="margin-top: 12px;">
+        <table>
+          <thead>
+            <tr><th>Change at</th><th>Airport</th><th class="num">Total distance</th><th class="num">Flight options</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for c in connections %}
+            <tr>
+              <td><span class="code">{{ c.via_iata or '—' }}</span></td>
+              <td><span class="place">{{ c.via_airport }}</span><div class="muted">{{ c.via_city or '' }}</div></td>
+              <td class="num">{% if c.total_km %}{{ "{:,}".format(c.total_km) }} km{% else %}—{% endif %}</td>
+              <td class="num">{{ c.options }}</td>
+              <td>
+                <div class="actions">
+                  <a class="btn btn-sm" href="{{ url_for('routes.list_routes', source=source, dest=c.via_iata) }}">1st flight</a>
+                  <a class="btn btn-sm" href="{{ url_for('routes.list_routes', source=c.via_iata, dest=dest) }}">2nd flight</a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted" style="margin-top: 8px;">At most the 10 shortest connections are shown.</p>
+      {% else %}
+      <p style="margin-top: 12px;">No one-stop connection was found.</p>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="form-section">
+  <h2>Busiest airports</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>IATA</th><th>Airport</th><th class="num">Departing routes</th></tr>
+      </thead>
+      <tbody>
+        {% for a in busiest %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><span class="code">{{ a.iata_code or '—' }}</span></td>
+          <td><span class="place">{{ a.name }}</span><div class="muted">{{ a.city or '' }}</div></td>
+          <td class="num">
+            <a href="{{ url_for('routes.list_routes', source=a.iata_code) if a.iata_code else '#' }}">{{ "{:,}".format(a.route_count) }}</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -5,8 +5,10 @@
   <div class="wrap">
     <div class="sign-head">
       <h1>Routes</h1>
-      <a class="btn btn-primary" href="{{ url_for('routes.new_route') }}">Add route</a>
-    </div>
+      <div class="actions">
+        <a class="btn" href="{{ url_for('routes.stats') }}">Statistics</a>
+        <a class="btn btn-primary" href="{{ url_for('routes.new_route') }}">Add route</a>
+      </div>
 
     {# Search form (GET: the filters stay in the address bar) #}
     <form class="filters" method="get" action="{{ url_for('routes.list_routes') }}">
