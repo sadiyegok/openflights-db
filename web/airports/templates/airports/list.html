@@ -35,6 +35,10 @@
 {% endblock %}
 
 {% block content %}
+{# Başarı / hata mesajları #}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div class="flash flash-{{ category }}">{{ message }}</div>
+{% endfor %}
 <p class="muted">{{ "{:,}".format(total) }} airport{{ "" if total == 1 else "s" }} found (page {{ page }} of {{ total_pages }})</p>
 
 {% if airports %}
@@ -62,7 +66,10 @@
         <td>
           <div class="actions">
             <a class="btn btn-sm" href="{{ url_for('airports.edit_airport', airport_id=a.airport_id) }}">Edit</a>
-            <button class="btn btn-sm btn-danger" type="button">Delete</button>
+            <form class="inline" method="post" action="{{ url_for('airports.delete_airport', airport_id=a.airport_id) }}"
+                  onsubmit="return confirm('Delete ' + {{ a.name | tojson | forceescape }} + '? This cannot be undone.');">
+              <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+            </form>
           </div>
         </td>
       </tr>

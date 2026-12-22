@@ -30,7 +30,7 @@
   <div class="flash flash-error">{{ errors.get('_form') or 'Please fix the fields marked in red.' }}</div>
   {% endif %}
 
-  <form {% if not is_edit %}method="post" action="{{ url_for('airports.create_airport') }}"{% endif %}>
+  <form method="post" action="{{ url_for('airports.update_airport', airport_id=airport.airport_id) if is_edit else url_for('airports.create_airport') }}">
     <div class="form-section">
     <h2>General</h2>
     <div class="grid">
@@ -72,7 +72,7 @@
     <div class="form-section">
     <h2>Time</h2>
     <div class="grid">
-      {{ field('timezone', 'UTC offset (hours)', type='number', extra='step="0.25" min="-12" max="14"') }}
+      {{ field('timezone', 'UTC offset (hours)', type='number', extra='step="0.01" min="-12" max="14"') }}
       <div class="{{ 'field-error' if errors.get('dst') }}">
         <label for="dst">DST</label>
         <select id="dst" name="dst">
@@ -88,7 +88,7 @@
     </div>
 
     <div class="actions form-actions">
-      <button class="btn btn-primary" type="{{ 'button' if is_edit else 'submit' }}">{{ 'Save changes' if is_edit else 'Add airport' }}</button>
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if is_edit else 'Add airport' }}</button>
       <a class="btn" href="{{ url_for('airports.detail', airport_id=airport.airport_id) if is_edit else url_for('airports.list_airports') }}">Cancel</a>
     </div>
   </form>
