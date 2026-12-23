@@ -72,6 +72,109 @@ FIND_CODE_CONFLICTS = """
       AND (%s IS NULL OR airport_id <> %s)
 """
 
+# 2.10 Havalimanından kalkan rotaları sayar (toplam, iç hat, dış hat)
+COUNT_DEPARTURES = """
+    SELECT
+        COUNT(*) AS total_routes,
+        COALESCE(SUM(src.country_id = dst.country_id), 0) AS domestic_routes,
+        COALESCE(SUM(src.country_id <> dst.country_id), 0) AS international_routes
+    FROM route r
+    JOIN airport src ON r.source_airport_id = src.airport_id
+    JOIN airport dst ON r.dest_airport_id = dst.airport_id
+    WHERE r.source_airport_id = %s
+"""
+
+# 2.11 Havalimanından doğrudan gidilen yerleri getirir
+LIST_DESTINATIONS = """
+    SELECT
+        dst.airport_id, dst.name, dst.city, dst.iata_code,
+        c.name AS country_name,
+        COUNT(DISTINCT r.airline_id) AS airline_count,
+        MIN(r.distance_km) AS distance_km
+    FROM route r
+    JOIN airport dst ON r.dest_airport_id = dst.airport_id
+    LEFT JOIN country c ON dst.country_id = c.country_id
+    WHERE r.source_airport_id = %s
+    GROUP BY dst.airport_id, dst.name, dst.city, dst.iata_code, c.name
+    ORDER BY airline_count DESC, dst.name ASC
+"""
+
+# 2.12 Havalimanından kalkan havayollarını getirir
+LIST_AIRLINES = """
+    SELECT
+        al.airline_id, al.name, al.country,
+        COUNT(*) AS route_count
+    FROM route r
+    JOIN airlines al ON r.airline_id = al.airline_id
+    WHERE r.source_airport_id = %s
+    GROUP BY al.airline_id, al.name, al.country
+    ORDER BY route_count DESC, al.name ASC
+"""
+
+# 3.1 Ülkelere göre havalimanı sayısı ve ortalama rakım
+STATS_BY_COUNTRY = """
+    SELECT
+        c.country_id, c.name AS country_name,
+        COUNT(a.airport_id) AS total_airports,
+        ROUND(AVG(a.altitude_ft), 1) AS avg_altitude_ft
+    FROM airport a
+    JOIN country c ON a.country_id = c.country_id
+    GROUP BY c.country_id, c.name
+    ORDER BY total_airports DESC, c.name ASC
+    LIMIT %s
+"""
+
+# 3.2 En yüksek 10 havalimanı
+STATS_HIGHEST = """
+    SELECT
+        a.airport_id, a.name, a.city, c.name AS country_name,
+        a.iata_code, a.altitude_ft
+    FROM airport a
+    LEFT JOIN country c ON a.country_id = c.country_id
+    WHERE a.altitude_ft IS NOT NULL
+    ORDER BY a.altitude_ft DESC, a.name ASC
+    LIMIT 10
+"""
+
+# 3.3 DST bölgelerine göre havalimanı sayısı
+STATS_BY_DST = """
+    SELECT
+        COALESCE(dst, 'Not set') AS dst_code,
+        COUNT(*) AS airport_count
+    FROM airport
+    GROUP BY dst_code
+    ORDER BY airport_count DESC
+"""
+
+# 3.4 Her ülkenin en çok kalkış rotası olan havalimanı
+STATS_BUSIEST_BY_COUNTRY = """
+    WITH airport_routes AS (
+        SELECT
+            a.airport_id, a.country_id, a.name, a.city, a.iata_code,
+            COUNT(*) AS route_count
+        FROM route r
+        JOIN airport a ON r.source_airport_id = a.airport_id
+        GROUP BY a.airport_id, a.country_id, a.name, a.city, a.iata_code
+    ),
+    ranked AS (
+        SELECT
+            ar.*,
+            ROW_NUMBER() OVER (
+                PARTITION BY ar.country_id
+                ORDER BY ar.route_count DESC, ar.name ASC
+            ) AS rank_in_country
+        FROM airport_routes ar
+    )
+    SELECT
+        c.country_id, c.name AS country_name,
+        ra.airport_id, ra.name, ra.city, ra.iata_code, ra.route_count
+    FROM ranked ra
+    JOIN country c ON ra.country_id = c.country_id
+    WHERE ra.rank_in_country = 1
+    ORDER BY ra.route_count DESC, c.name ASC
+    LIMIT %s
+"""
+
 # 4.1 Havalimanının tüm alanlarını günceller
 UPDATE_AIRPORT = """
     UPDATE airport
