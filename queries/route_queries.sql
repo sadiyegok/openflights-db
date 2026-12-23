@@ -92,8 +92,8 @@ WHERE airline_id <=> %s
 
 -- CREATE: Add a new route (route_id is given automatically)
 INSERT INTO route (airline_id, source_airport_id, dest_airport_id, codeshare,
-                   stops, distance_km, est_duration_min, status)
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
+                   stops, distance_km, est_duration_min, status, notes)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);
 
 
 -- =========================================
@@ -108,7 +108,8 @@ SET airline_id        = %s,
     stops             = %s,
     distance_km       = %s,
     est_duration_min  = %s,
-    status            = %s
+    status            = %s,
+    notes             = %s
 WHERE route_id = %s;
 
 -- UPDATE (quick): Change only the status of a route
