@@ -17,6 +17,7 @@
         {# Menü: her modül kendi linkini ekler #}
         <a href="{{ url_for('airports.list_airports') }}" {% if request.blueprint == 'airports' %}class="active"{% endif %}>Airports</a>
         <a href="{{ url_for('routes.list_routes') }}" {% if request.blueprint == 'routes' %}class="active"{% endif %}>Routes</a>
+        <a href="{{ url_for('airlines.list_airlines') }}" {% if request.blueprint == 'airlines' %}class="active"{% endif %}>Airlines</a>
       </nav>
     </div>
   </header>
