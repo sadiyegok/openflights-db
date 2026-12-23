@@ -5,7 +5,10 @@
   <div class="wrap">
     <div class="sign-head">
       <h1>Airports</h1>
-      <a class="btn btn-primary" href="{{ url_for('airports.new_airport') }}">Add airport</a>
+      <div class="actions">
+        <a class="btn" href="{{ url_for('airports.stats') }}">Statistics</a>
+        <a class="btn btn-primary" href="{{ url_for('airports.new_airport') }}">Add airport</a>
+      </div>
     </div>
 
     {# Arama ve filtre formu #}

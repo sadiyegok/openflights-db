@@ -147,6 +147,39 @@ FROM airport
 WHERE (iata_code = %s OR icao_code = %s)
   AND (%s IS NULL OR airport_id <> %s);
 
+-- 2.10 Count departing routes of an airport (total, domestic, international)
+SELECT
+    COUNT(*) AS total_routes,
+    COALESCE(SUM(src.country_id = dst.country_id), 0) AS domestic_routes,
+    COALESCE(SUM(src.country_id <> dst.country_id), 0) AS international_routes
+FROM route r
+JOIN airport src ON r.source_airport_id = src.airport_id
+JOIN airport dst ON r.dest_airport_id = dst.airport_id
+WHERE r.source_airport_id = %s;
+
+-- 2.11 List direct destinations of an airport
+SELECT
+    dst.airport_id, dst.name, dst.city, dst.iata_code,
+    c.name AS country_name,
+    COUNT(DISTINCT r.airline_id) AS airline_count,
+    MIN(r.distance_km) AS distance_km
+FROM route r
+JOIN airport dst ON r.dest_airport_id = dst.airport_id
+LEFT JOIN country c ON dst.country_id = c.country_id
+WHERE r.source_airport_id = %s
+GROUP BY dst.airport_id, dst.name, dst.city, dst.iata_code, c.name
+ORDER BY airline_count DESC, dst.name ASC;
+
+-- 2.12 List airlines departing from an airport
+SELECT
+    al.airline_id, al.name, al.country,
+    COUNT(*) AS route_count
+FROM route r
+JOIN airlines al ON r.airline_id = al.airline_id
+WHERE r.source_airport_id = %s
+GROUP BY al.airline_id, al.name, al.country
+ORDER BY route_count DESC, al.name ASC;
+
 
 -- ============================================================================
 -- 3. READ (Statistics)
@@ -161,7 +194,7 @@ SELECT
 FROM airport a
 JOIN country c ON a.country_id = c.country_id
 GROUP BY c.country_id, c.name
-ORDER BY total_airports DESC
+ORDER BY total_airports DESC, c.name ASC
 LIMIT %s;
 
 -- 3.2 Top 10 highest airports
@@ -175,16 +208,43 @@ SELECT
 FROM airport a
 LEFT JOIN country c ON a.country_id = c.country_id
 WHERE a.altitude_ft IS NOT NULL
-ORDER BY a.altitude_ft DESC
+ORDER BY a.altitude_ft DESC, a.name ASC
 LIMIT 10;
 
 -- 3.3 Airport count per DST region
 SELECT
-    COALESCE(dst, 'Unknown') AS dst_code,
+    COALESCE(dst, 'Not set') AS dst_code,
     COUNT(*) AS airport_count
 FROM airport
 GROUP BY dst_code
 ORDER BY airport_count DESC;
+
+-- 3.4 Airport with the most departing routes in each country
+WITH airport_routes AS (
+    SELECT
+        a.airport_id, a.country_id, a.name, a.city, a.iata_code,
+        COUNT(*) AS route_count
+    FROM route r
+    JOIN airport a ON r.source_airport_id = a.airport_id
+    GROUP BY a.airport_id, a.country_id, a.name, a.city, a.iata_code
+),
+ranked AS (
+    SELECT
+        ar.*,
+        ROW_NUMBER() OVER (
+            PARTITION BY ar.country_id
+            ORDER BY ar.route_count DESC, ar.name ASC
+        ) AS rank_in_country
+    FROM airport_routes ar
+)
+SELECT
+    c.country_id, c.name AS country_name,
+    ra.airport_id, ra.name, ra.city, ra.iata_code, ra.route_count
+FROM ranked ra
+JOIN country c ON ra.country_id = c.country_id
+WHERE ra.rank_in_country = 1
+ORDER BY ra.route_count DESC, c.name ASC
+LIMIT %s;
 
 
 -- ============================================================================

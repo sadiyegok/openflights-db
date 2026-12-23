@@ -13,6 +13,10 @@ bp = Blueprint("airports", __name__, url_prefix="/airports", template_folder="te
 # Bir sayfada gösterilecek satır sayısı
 PER_PAGE = 50
 
+# İstatistik sayfasında gösterilecek ülke sayıları
+TOP_COUNTRIES = 10
+TOP_BUSIEST = 20
+
 # Veritabanı kuralı -> kullanıcıya gösterilecek mesaj
 CONSTRAINT_MESSAGES = {
     "uq_airport_iata": "This IATA code is already used by another airport.",
@@ -120,8 +124,33 @@ def list_airports():
 
 @bp.get("/<int:airport_id>")
 def detail(airport_id):
-    # Havalimanı detay sayfası
-    return render_template("airports/detail.html", airport=_find_or_404(airport_id))
+    # Havalimanı detay sayfası: bilgiler, rota sayıları, gidilen yerler, havayolları
+    airport = _find_or_404(airport_id)
+    with get_cursor() as cur:
+        cur.execute(queries.COUNT_DEPARTURES, (airport_id,))
+        departures = cur.fetchone()
+        cur.execute(queries.LIST_DESTINATIONS, (airport_id,))
+        destinations = cur.fetchall()
+        cur.execute(queries.LIST_AIRLINES, (airport_id,))
+        airlines = cur.fetchall()
+    return render_template("airports/detail.html", airport=airport, departures=departures,
+                           destinations=destinations, airlines=airlines)
+
+
+@bp.get("/stats")
+def stats():
+    # İstatistik sayfası
+    with get_cursor() as cur:
+        cur.execute(queries.STATS_BY_COUNTRY, (TOP_COUNTRIES,))
+        by_country = cur.fetchall()
+        cur.execute(queries.STATS_HIGHEST)
+        highest = cur.fetchall()
+        cur.execute(queries.STATS_BY_DST)
+        by_dst = cur.fetchall()
+        cur.execute(queries.STATS_BUSIEST_BY_COUNTRY, (TOP_BUSIEST,))
+        busiest = cur.fetchall()
+    return render_template("airports/stats.html", by_country=by_country, highest=highest,
+                           by_dst=by_dst, busiest=busiest, dst_choices=DST_CHOICES)
 
 
 # ---------- CREATE ----------
