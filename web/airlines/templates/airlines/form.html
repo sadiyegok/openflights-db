@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% set is_edit = airline is not none %}
+{% block title %}{{ 'Edit airline' if is_edit else 'Add airline' }} – OpenFlights DB{% endblock %}
+
+{% macro error(name) %}
+  {% if errors.get(name) %}<div class="error-text">{{ errors[name] }}</div>{% endif %}
+{% endmacro %}
+
+{% macro field(name, label, type='text', required=false, extra='') %}
+  <div class="{{ 'field-error' if errors.get(name) }}">
+    <label for="{{ name }}">{{ label }}{% if required %} *{% endif %}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ form.get(name, '') }}" {% if required %}required{% endif %} {{ extra | safe }}>
+    {{ error(name) }}
+  </div>
+{% endmacro %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <h1>{{ 'Edit airline' if is_edit else 'Add airline' }}</h1>
+    {% if is_edit %}<p>{{ airline.name }} (ID {{ airline.airline_id }})</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+  {% if errors %}
+    <div class="flash flash-error">{{ errors.get('_form') or 'Please fix the fields marked in red.' }}</div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('airlines.update_airline', airline_id=airline.airline_id) if is_edit else url_for('airlines.create_airline') }}">
+    <div class="form-section">
+      <h2>General</h2>
+      <div class="grid">
+        {% if not is_edit %}
+          {{ field('airline_id', 'Airline ID (optional)', type='number', extra='min="1" placeholder="Auto if empty"') }}
+        {% endif %}
+        {{ field('name', 'Name', required=true, extra='maxlength="255"') }}
+        {{ field('alias', 'Alias', extra='maxlength="255"') }}
+        {{ field('country', 'Country', extra='maxlength="100"') }}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Codes &amp; Status</h2>
+      <div class="grid">
+        {{ field('iata', 'IATA Code', extra='maxlength="3" placeholder="e.g. TK"') }}
+        {{ field('icao', 'ICAO Code', extra='maxlength="5" placeholder="e.g. THY"') }}
+        {{ field('callsign', 'Callsign', extra='maxlength="255"') }}
+        <div class="{{ 'field-error' if errors.get('active') }}">
+          <label for="active">Active *</label>
+          <select id="active" name="active">
+            <option value="Y" {% if form.get('active', 'Y') == 'Y' %}selected{% endif %}>Yes (Y)</option>
+            <option value="N" {% if form.get('active') == 'N' %}selected{% endif %}>No (N)</option>
+          </select>
+          {{ error('active') }}
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if is_edit else 'Create airline' }}</button>
+      <a class="btn" href="{{ url_for('airlines.detail', airline_id=airline.airline_id) if is_edit else url_for('airlines.list_airlines') }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

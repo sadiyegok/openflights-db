@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Airline Statistics – OpenFlights DB{% endblock %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+      <h1>Airline Statistics</h1>
+      <div class="actions">
+        <a class="btn" href="{{ url_for('airlines.list_airlines') }}">Back to list</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+  <div class="grid" style="margin-bottom: 2rem;">
+    <div><strong>Total Airlines:</strong> {{ summary.total_airlines }}</div>
+    <div><strong>Active (Y):</strong> {{ summary.active_airlines }}</div>
+    <div><strong>Inactive (N):</strong> {{ summary.inactive_airlines }}</div>
+    <div><strong>Countries:</strong> {{ summary.total_countries }}</div>
+  </div>
+
+  <h2>Top Countries (5+ Airlines)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Country</th>
+        <th>Total</th>
+        <th>Active</th>
+        <th>Inactive</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in by_country %}
+      <tr>
+        <td><a href="{{ url_for('airlines.list_airlines', country=row.country) }}">{{ row.country }}</a></td>
+        <td>{{ row.total_airlines }}</td>
+        <td>{{ row.active_airlines }}</td>
+        <td>{{ row.inactive_airlines }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if top_routes %}
+  <h2 style="margin-top: 2rem;">Top Airlines by Route Count</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Airline</th>
+        <th>IATA</th>
+        <th>Country</th>
+        <th>Routes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in top_routes %}
+      <tr>
+        <td><a href="{{ url_for('airlines.detail', airline_id=row.airline_id) }}">{{ row.name }}</a></td>
+        <td>{{ row.iata or '—' }}</td>
+        <td>{{ row.country or '—' }}</td>
+        <td>{{ row.route_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+{% endblock %}

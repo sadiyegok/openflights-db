@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Airlines – OpenFlights DB{% endblock %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+      <h1>Airlines</h1>
+      <div class="actions">
+        <a class="btn" href="{{ url_for('airlines.stats') }}">Statistics</a>
+        <a class="btn btn-primary" href="{{ url_for('airlines.new_airline') }}">Add airline</a>
+      </div>
+    </div>
+
+    <form class="filters" method="get" action="{{ url_for('airlines.list_airlines') }}">
+      <div>
+        <label for="name">Name</label>
+        <input id="name" name="name" placeholder="e.g. Turkish" value="{{ filters.name or '' }}">
+      </div>
+      <div>
+        <label for="country">Country</label>
+        <select id="country" name="country">
+          <option value="">All countries</option>
+          {% for c in countries %}
+            <option value="{{ c }}" {% if filters.country == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="iata">IATA</label>
+        <input id="iata" name="iata" maxlength="3" placeholder="TK" value="{{ filters.iata or '' }}">
+      </div>
+      <div>
+        <label for="icao">ICAO</label>
+        <input id="icao" name="icao" maxlength="5" placeholder="THY" value="{{ filters.icao or '' }}">
+      </div>
+      <div>
+        <label for="active">Active</label>
+        <select id="active" name="active">
+          <option value="">All</option>
+          <option value="Y" {% if filters.active == 'Y' %}selected{% endif %}>Active (Y)</option>
+          <option value="N" {% if filters.active == 'N' %}selected{% endif %}>Inactive (N)</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a class="btn" href="{{ url_for('airlines.list_airlines') }}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+  <p>Showing <strong>{{ airlines|length }}</strong> of <strong>{{ total }}</strong> airlines (Page {{ page }} / {{ total_pages }}).</p>
+
+  {% if airlines %}
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>IATA</th>
+        <th>ICAO</th>
+        <th>Country</th>
+        <th>Active</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in airlines %}
+      <tr>
+        <td>{{ a.airline_id }}</td>
+        <td><a href="{{ url_for('airlines.detail', airline_id=a.airline_id) }}">{{ a.name }}</a></td>
+        <td>{{ a.iata or '—' }}</td>
+        <td>{{ a.icao or '—' }}</td>
+        <td>{{ a.country or '—' }}</td>
+        <td>{{ 'Yes' if a.active == 'Y' else 'No' }}</td>
+        <td>
+          <a class="btn" href="{{ url_for('airlines.detail', airline_id=a.airline_id) }}">View</a>
+          <a class="btn" href="{{ url_for('airlines.edit_airline', airline_id=a.airline_id) }}">Edit</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="actions" style="margin-top: 1rem;">
+    {% if page > 1 %}
+      <a class="btn" href="{{ url_for('airlines.list_airlines', page=page-1, name=filters.name, country=filters.country, iata=filters.iata, icao=filters.icao, active=filters.active) }}">Previous</a>
+    {% endif %}
+    {% if page < total_pages %}
+      <a class="btn" href="{{ url_for('airlines.list_airlines', page=page+1, name=filters.name, country=filters.country, iata=filters.iata, icao=filters.icao, active=filters.active) }}">Next</a>
+    {% endif %}
+  </div>
+  {% else %}
+    <p>No airlines matched your filters.</p>
+  {% endif %}
+{% endblock %}
