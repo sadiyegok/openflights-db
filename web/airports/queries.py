@@ -71,3 +71,35 @@ FIND_CODE_CONFLICTS = """
     WHERE (iata_code = %s OR icao_code = %s)
       AND (%s IS NULL OR airport_id <> %s)
 """
+
+# 4.1 Havalimanının tüm alanlarını günceller
+UPDATE_AIRPORT = """
+    UPDATE airport
+    SET country_id   = %s,
+        name         = %s,
+        city         = %s,
+        iata_code    = %s,
+        icao_code    = %s,
+        latitude     = %s,
+        longitude    = %s,
+        altitude_ft  = %s,
+        timezone     = %s,
+        dst          = %s,
+        tz_timezone  = %s,
+        airport_type = %s,
+        data_source  = %s
+    WHERE airport_id = %s
+"""
+
+# 5.0 Havalimanını kullanan rotaları sayar
+COUNT_ROUTES_FOR_AIRPORT = """
+    SELECT COUNT(*) AS route_count
+    FROM route
+    WHERE source_airport_id = %s OR dest_airport_id = %s
+"""
+
+# 5.1 Havalimanını siler
+DELETE_AIRPORT = """
+    DELETE FROM airport
+    WHERE airport_id = %s
+"""

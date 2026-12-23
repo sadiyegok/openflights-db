@@ -21,7 +21,10 @@
   <a href="{{ url_for('airports.list_airports') }}">All airports</a>
   <div class="actions">
     <a class="btn btn-primary" href="{{ url_for('airports.edit_airport', airport_id=airport.airport_id) }}">Edit</a>
-    <button class="btn btn-danger" type="button">Delete</button>
+    <form class="inline" method="post" action="{{ url_for('airports.delete_airport', airport_id=airport.airport_id) }}"
+          onsubmit="return confirm('Delete ' + {{ airport.name | tojson | forceescape }} + '? This cannot be undone.');">
+      <button class="btn btn-danger" type="submit">Delete</button>
+    </form>
   </div>
 </div>
 

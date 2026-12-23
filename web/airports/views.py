@@ -1,5 +1,7 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
-from mysql.connector import IntegrityError
+import mysql.connector
+from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
+                   request, url_for)
+from mysql.connector import errorcode
 
 from web.airports import queries
 from web.airports.validation import (AIRPORT_TYPES, DST_CHOICES, parse_filters,
@@ -11,8 +13,44 @@ bp = Blueprint("airports", __name__, url_prefix="/airports", template_folder="te
 # Bir sayfada gösterilecek satır sayısı
 PER_PAGE = 50
 
+# Veritabanı kuralı -> kullanıcıya gösterilecek mesaj
+CONSTRAINT_MESSAGES = {
+    "uq_airport_iata": "This IATA code is already used by another airport.",
+    "uq_airport_icao": "This ICAO code is already used by another airport.",
+    "chk_airport_name": "Name cannot be empty.",
+    "chk_airport_iata": "IATA code must be 3 letters or digits.",
+    "chk_airport_icao": "ICAO code must be 3-4 letters or digits.",
+    "chk_airport_latitude": "Latitude must be between -90 and 90.",
+    "chk_airport_longitude": "Longitude must be between -180 and 180.",
+    "chk_airport_altitude": "Altitude must be between -1500 and 30000.",
+    "chk_airport_timezone": "UTC offset must be between -12 and 14.",
+    "chk_airport_dst": "Please choose a DST code from the list.",
+    "chk_airport_type": "Please choose a type from the list.",
+    "chk_airport_source": "The data source is not valid.",
+    "fk_airport_country": "The selected country does not exist.",
+}
+
 
 # ---------- Yardımcılar ----------
+
+def _db_error_message(err):
+    # MySQL hatasını anlaşılır mesaja çevirir
+    if err.errno == errorcode.ER_ROW_IS_REFERENCED_2:
+        return "This airport is used by routes, so it cannot be deleted."
+    if err.errno == errorcode.CR_CONN_HOST_ERROR:
+        return "The database cannot be reached. Please check that MySQL is running."
+    for constraint, message in CONSTRAINT_MESSAGES.items():
+        if constraint in str(err):
+            return message
+    return "The database could not complete this action. Please try again."
+
+
+@bp.errorhandler(mysql.connector.Error)
+def handle_db_error(err):
+    # Yakalanmayan veritabanı hatasını terminale yazar, hata sayfası gösterir
+    current_app.logger.error("Database error: %s", err)
+    return render_template("airports/error.html", message=_db_error_message(err)), 500
+
 
 def _find_or_404(airport_id):
     # Havalimanını veritabanından getirir, yoksa 404
@@ -31,11 +69,11 @@ def _list_countries():
         return cur.fetchall()
 
 
-def _check_codes(data, errors):
-    # IATA / ICAO kodu başka havalimanında var mı kontrol eder
+def _check_codes(data, errors, own_id=None):
+    # IATA / ICAO kodu başka havalimanında var mı kontrol eder (own_id = düzenlenen kayıt)
     with get_cursor() as cur:
         cur.execute(queries.FIND_CODE_CONFLICTS,
-                    (data["iata_code"], data["icao_code"], None, None))
+                    (data["iata_code"], data["icao_code"], own_id, own_id))
         for other in cur.fetchall():
             if data["iata_code"] and other["iata_code"] == data["iata_code"]:
                 errors["iata_code"] = f"This IATA code is already used by {other['name']}."
@@ -112,9 +150,9 @@ def create_airport():
                 data["iata_code"], data["icao_code"], data["latitude"], data["longitude"],
                 data["altitude_ft"], data["timezone"], data["dst"],
                 data["tz_timezone"], data["airport_type"], "User"))
-    except IntegrityError:
-        # Veritabanı kuralı kaydı reddetti
-        errors["_form"] = "The database did not accept this airport. Please check the values."
+    except mysql.connector.Error as err:
+        # Veritabanı kaydı reddetti
+        errors["_form"] = _db_error_message(err)
         return _render_form(request.form, errors, countries), 400
 
     flash(f"{data['name']} was added.", "success")
@@ -129,3 +167,55 @@ def edit_airport(airport_id):
     airport = _find_or_404(airport_id)
     form = {k: "" if v is None else str(v) for k, v in airport.items()}
     return _render_form(form, {}, _list_countries(), airport)
+
+
+@bp.post("/<int:airport_id>/edit")
+def update_airport(airport_id):
+    # Formu kontrol eder ve değişiklikleri kaydeder
+    airport = _find_or_404(airport_id)
+    countries = _list_countries()
+    data, errors = validate_airport(request.form, {c["country_id"] for c in countries})
+    _check_codes(data, errors, airport_id)
+    if errors:
+        return _render_form(request.form, errors, countries, airport), 400
+
+    try:
+        with get_cursor(commit=True) as cur:
+            cur.execute(queries.UPDATE_AIRPORT, (
+                data["country_id"], data["name"], data["city"],
+                data["iata_code"], data["icao_code"], data["latitude"], data["longitude"],
+                data["altitude_ft"], data["timezone"], data["dst"],
+                data["tz_timezone"], data["airport_type"], airport["data_source"],
+                airport_id))
+    except mysql.connector.Error as err:
+        # Veritabanı değişikliği reddetti
+        errors["_form"] = _db_error_message(err)
+        return _render_form(request.form, errors, countries, airport), 400
+
+    flash(f"{data['name']} was updated.", "success")
+    return redirect(url_for("airports.detail", airport_id=airport_id))
+
+
+# ---------- DELETE ----------
+
+@bp.post("/<int:airport_id>/delete")
+def delete_airport(airport_id):
+    # Rotası yoksa havalimanını siler
+    airport = _find_or_404(airport_id)
+    try:
+        with get_cursor(commit=True) as cur:
+            cur.execute(queries.COUNT_ROUTES_FOR_AIRPORT, (airport_id, airport_id))
+            route_count = cur.fetchone()["route_count"]
+            if route_count == 0:
+                cur.execute(queries.DELETE_AIRPORT, (airport_id,))
+    except mysql.connector.Error as err:
+        # Veritabanı silmeyi reddetti
+        flash(_db_error_message(err), "error")
+        return redirect(url_for("airports.detail", airport_id=airport_id))
+
+    if route_count:
+        flash(f"{airport['name']} cannot be deleted: used by {route_count} route(s).", "error")
+        return redirect(url_for("airports.detail", airport_id=airport_id))
+
+    flash(f"{airport['name']} was deleted.", "success")
+    return redirect(url_for("airports.list_airports"))
