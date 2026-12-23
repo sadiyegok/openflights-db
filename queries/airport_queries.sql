@@ -221,6 +221,7 @@ ORDER BY airport_count DESC;
 
 -- 3.4 Airport with the most departing routes in each country
 WITH airport_routes AS (
+    -- 1) Count departing routes of each airport
     SELECT
         a.airport_id, a.country_id, a.name, a.city, a.iata_code,
         COUNT(*) AS route_count
@@ -229,6 +230,7 @@ WITH airport_routes AS (
     GROUP BY a.airport_id, a.country_id, a.name, a.city, a.iata_code
 ),
 ranked AS (
+    -- 2) Rank airports inside their own country
     SELECT
         ar.*,
         ROW_NUMBER() OVER (
@@ -237,6 +239,7 @@ ranked AS (
         ) AS rank_in_country
     FROM airport_routes ar
 )
+-- 3) Keep the first airport of each country
 SELECT
     c.country_id, c.name AS country_name,
     ra.airport_id, ra.name, ra.city, ra.iata_code, ra.route_count

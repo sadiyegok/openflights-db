@@ -149,6 +149,7 @@ STATS_BY_DST = """
 # 3.4 Her ülkenin en çok kalkış rotası olan havalimanı
 STATS_BUSIEST_BY_COUNTRY = """
     WITH airport_routes AS (
+        -- 1) Her havalimanından kalkan rotaları sayar
         SELECT
             a.airport_id, a.country_id, a.name, a.city, a.iata_code,
             COUNT(*) AS route_count
@@ -157,6 +158,7 @@ STATS_BUSIEST_BY_COUNTRY = """
         GROUP BY a.airport_id, a.country_id, a.name, a.city, a.iata_code
     ),
     ranked AS (
+        -- 2) Havalimanlarını kendi ülkesi içinde sıralar
         SELECT
             ar.*,
             ROW_NUMBER() OVER (
@@ -165,6 +167,7 @@ STATS_BUSIEST_BY_COUNTRY = """
             ) AS rank_in_country
         FROM airport_routes ar
     )
+    -- 3) Her ülkenin birincisini seçer
     SELECT
         c.country_id, c.name AS country_name,
         ra.airport_id, ra.name, ra.city, ra.iata_code, ra.route_count
