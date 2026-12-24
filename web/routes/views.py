@@ -195,7 +195,11 @@ def list_routes():
 
 @bp.get("/<int:route_id>")
 def detail(route_id):
-    return render_template("routes/detail.html", route=_find_or_404(route_id))
+    route = _find_or_404(route_id)
+    with get_cursor() as cur:
+        cur.execute(queries.PLANES_OF_ROUTE, (route_id,))
+        planes = cur.fetchall()
+    return render_template("routes/detail.html", route=route, planes=planes)
 
 
 # ---------- CREATE ----------

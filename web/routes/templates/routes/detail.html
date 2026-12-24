@@ -74,4 +74,19 @@ route.dest_iata }} – Routes{% endblock %} {% block sign %}
     </dl>
   </div>
 </div>
+{# Planes of this route (route_plane table) #}
+<div class="form-section">
+  <h2>Planes</h2>
+  <div>
+    {% if planes %}
+      <div class="actions">
+        {% for p in planes %}
+          <a class="btn btn-sm" href="{{ url_for('planes.detail', plane_id=p.plane_id) }}">{{ p.iata_code }} · {{ p.name }}</a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No plane types are recorded for this route.</p>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}
