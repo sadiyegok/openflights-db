@@ -8,7 +8,7 @@ Author: Sadiye Gök
 
 ## Data check results
 
-Checked with `load/route_check.py`.
+Checked with `check/route_check.py`.
 
 | Problem                                            | Rows   | What we do                      |
 | -------------------------------------------------- | ------ | ------------------------------- |
