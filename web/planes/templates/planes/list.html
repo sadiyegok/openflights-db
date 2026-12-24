@@ -1,0 +1,181 @@
+{# Author: Cansu Kurtulan #}
+{% extends "base.html" %}
+{% block title %}Aircraft – OpenFlights DB{% endblock %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+      <div>
+        <h1>Aircraft</h1>
+        <p>Search and manage aircraft types.</p>
+      </div>
+
+      <div class="actions">
+        <a class="btn" href="{{ url_for('planes.stats') }}">
+          Statistics
+        </a>
+        <a class="btn btn-primary" href="{{ url_for('planes.new_plane') }}">
+          Add aircraft
+        </a>
+      </div>
+    </div>
+
+    <form method="get" action="{{ url_for('planes.list_planes') }}"
+          class="grid" style="margin-top:24px; align-items:end;">
+
+      <div>
+        <label for="name">Aircraft name</label>
+        <input id="name" name="name"
+               value="{{ filters.name or '' }}"
+               placeholder="e.g. Boeing 737">
+      </div>
+
+      <div>
+        <label for="manufacturer">Manufacturer</label>
+        <select id="manufacturer" name="manufacturer">
+          <option value="">All manufacturers</option>
+
+          {% for manufacturer in manufacturers %}
+          <option value="{{ manufacturer }}"
+            {% if filters.manufacturer == manufacturer %}selected{% endif %}>
+            {{ manufacturer }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="iata_code">IATA Code</label>
+        <input id="iata_code" name="iata_code"
+               maxlength="3"
+               value="{{ filters.iata_code or '' }}"
+               placeholder="e.g. 738">
+      </div>
+
+      <div>
+        <label for="icao_code">ICAO Code</label>
+        <input id="icao_code" name="icao_code"
+               maxlength="4"
+               value="{{ filters.icao_code or '' }}"
+               placeholder="e.g. B738">
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">
+          Search
+        </button>
+        <a class="btn" href="{{ url_for('planes.list_planes') }}">
+          Reset
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<p class="muted" style="margin-bottom:16px;">
+  {{ total }} aircraft types found.
+</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Aircraft Name</th>
+        <th>Manufacturer</th>
+        <th>IATA</th>
+        <th>ICAO</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for plane in planes %}
+      <tr>
+        <td>{{ plane.plane_id }}</td>
+
+        <td class="place">
+          <a href="{{ url_for('planes.detail', plane_id=plane.plane_id) }}">
+            {{ plane.name }}
+          </a>
+        </td>
+
+        <td>{{ plane.manufacturer or '—' }}</td>
+
+        <td>
+          {% if plane.iata_code %}
+            <span class="code">{{ plane.iata_code }}</span>
+          {% else %}
+            —
+          {% endif %}
+        </td>
+
+        <td>{{ plane.icao_code or '—' }}</td>
+
+        <td>
+          <div class="actions">
+            <a class="btn btn-sm"
+               href="{{ url_for('planes.detail', plane_id=plane.plane_id) }}">
+              Details
+            </a>
+
+            <a class="btn btn-sm"
+               href="{{ url_for('planes.edit_plane', plane_id=plane.plane_id) }}">
+              Edit
+            </a>
+
+            <form method="post"
+                  action="{{ url_for('planes.delete_plane', plane_id=plane.plane_id) }}"
+                  onsubmit="return confirm('Delete this aircraft and its route associations?');">
+              <button class="btn btn-sm btn-danger" type="submit">
+                Delete
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+
+      {% else %}
+      <tr>
+        <td colspan="6">No aircraft found.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="pager">
+
+  {% if page > 1 %}
+  <a class="btn btn-sm"
+     href="{{ url_for('planes.list_planes',
+                      page=page-1,
+                      name=filters.name,
+                      manufacturer=filters.manufacturer,
+                      iata_code=filters.iata_code,
+                      icao_code=filters.icao_code) }}">
+    Previous
+  </a>
+  {% endif %}
+
+  <span>Page {{ page }} of {{ total_pages }}</span>
+
+  {% if page < total_pages %}
+  <a class="btn btn-sm"
+     href="{{ url_for('planes.list_planes',
+                      page=page+1,
+                      name=filters.name,
+                      manufacturer=filters.manufacturer,
+                      iata_code=filters.iata_code,
+                      icao_code=filters.icao_code) }}">
+    Next
+  </a>
+  {% endif %}
+
+</div>
+
+{% endblock %}

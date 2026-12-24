@@ -1,0 +1,139 @@
+{# Author: Cansu Kurtulan #}
+{% extends "base.html" %}
+
+{% set is_edit = plane is not none %}
+
+{% block title %}
+  {{ 'Edit Aircraft' if is_edit else 'Add Aircraft' }} – OpenFlights DB
+{% endblock %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+
+      <div>
+        <h1>{{ 'Edit Aircraft' if is_edit else 'Add Aircraft' }}</h1>
+        <p>
+          {{ 'Update aircraft information.' if is_edit
+             else 'Create a new aircraft type.' }}
+        </p>
+      </div>
+
+      <a class="btn" href="{{ url_for('planes.list_planes') }}">
+        Back to list
+      </a>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+{% if errors.get('_form') %}
+<div class="flash flash-error">
+  {{ errors.get('_form') }}
+</div>
+{% endif %}
+
+<form method="post"
+      action="{{ url_for('planes.update_plane', plane_id=plane.plane_id)
+                if is_edit else url_for('planes.create_plane') }}">
+
+  <div class="form-section">
+
+    <h2>Aircraft Information</h2>
+
+    <div class="grid">
+
+      <div class="{{ 'field-error' if errors.get('name') }}">
+        <label for="name">Aircraft Name *</label>
+
+        <input id="name"
+               name="name"
+               maxlength="255"
+               required
+               value="{{ form.get('name') or '' }}"
+               placeholder="e.g. Airbus A320">
+
+        {% if errors.get('name') %}
+        <p class="error-text">{{ errors.name }}</p>
+        {% endif %}
+      </div>
+
+      <div class="{{ 'field-error' if errors.get('manufacturer') }}">
+        <label for="manufacturer">Manufacturer</label>
+
+        <input id="manufacturer"
+               name="manufacturer"
+               maxlength="150"
+               value="{{ form.get('manufacturer') or '' }}"
+               placeholder="e.g. Airbus">
+
+        {% if errors.get('manufacturer') %}
+        <p class="error-text">{{ errors.manufacturer }}</p>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+  <div class="form-section">
+
+    <h2>Aircraft Codes</h2>
+
+    <div class="grid">
+
+      <div class="{{ 'field-error' if errors.get('iata_code') }}">
+        <label for="iata_code">IATA Code</label>
+
+        <input id="iata_code"
+               name="iata_code"
+               maxlength="3"
+               value="{{ form.get('iata_code') or '' }}"
+               placeholder="e.g. 320">
+
+        <p class="muted">Exactly 3 letters or digits.</p>
+
+        {% if errors.get('iata_code') %}
+        <p class="error-text">{{ errors.iata_code }}</p>
+        {% endif %}
+      </div>
+
+      <div class="{{ 'field-error' if errors.get('icao_code') }}">
+        <label for="icao_code">ICAO Code</label>
+
+        <input id="icao_code"
+               name="icao_code"
+               maxlength="4"
+               value="{{ form.get('icao_code') or '' }}"
+               placeholder="e.g. A320">
+
+        <p class="muted">2 to 4 letters or digits.</p>
+
+        {% if errors.get('icao_code') %}
+        <p class="error-text">{{ errors.icao_code }}</p>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+  <div class="actions form-actions">
+
+    <button class="btn btn-primary" type="submit">
+      {{ 'Save changes' if is_edit else 'Create aircraft' }}
+    </button>
+
+    <a class="btn"
+       href="{{ url_for('planes.detail', plane_id=plane.plane_id)
+                if is_edit else url_for('planes.list_planes') }}">
+      Cancel
+    </a>
+
+  </div>
+
+</form>
+
+{% endblock %}

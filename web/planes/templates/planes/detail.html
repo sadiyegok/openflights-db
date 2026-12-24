@@ -1,0 +1,75 @@
+{# Author: Cansu Kurtulan #}
+{% extends "base.html" %}
+{% block title %}{{ plane.name }} – OpenFlights DB{% endblock %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+
+      <div>
+        <h1>{{ plane.name }}</h1>
+        <p>Aircraft ID: {{ plane.plane_id }}</p>
+      </div>
+
+      <div class="actions">
+
+        <a class="btn" href="{{ url_for('planes.list_planes') }}">
+          Back to list
+        </a>
+
+        <a class="btn btn-primary"
+           href="{{ url_for('planes.edit_plane', plane_id=plane.plane_id) }}">
+          Edit
+        </a>
+
+        <form method="post"
+              action="{{ url_for('planes.delete_plane', plane_id=plane.plane_id) }}"
+              onsubmit="return confirm('Delete this aircraft and its route associations?');">
+          <button class="btn btn-danger" type="submit">
+            Delete
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<div class="card">
+  <h2>Aircraft Information</h2>
+
+  <table>
+    <tbody>
+      <tr>
+        <th>Aircraft ID</th>
+        <td>{{ plane.plane_id }}</td>
+      </tr>
+
+      <tr>
+        <th>Aircraft Name</th>
+        <td>{{ plane.name }}</td>
+      </tr>
+
+      <tr>
+        <th>Manufacturer</th>
+        <td>{{ plane.manufacturer or '—' }}</td>
+      </tr>
+
+      <tr>
+        <th>IATA Code</th>
+        <td>{{ plane.iata_code or '—' }}</td>
+      </tr>
+
+      <tr>
+        <th>ICAO Code</th>
+        <td>{{ plane.icao_code or '—' }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
