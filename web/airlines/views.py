@@ -18,6 +18,7 @@ TOP_ROUTES = 15
 
 CONSTRAINT_MESSAGES = {
     "PRIMARY": "This Airline ID already exists. Please choose another ID.",
+    "fk_airlines_country": "Selected country does not exist.",
     "chk_airline_name": "Airline name cannot be empty.",
     "chk_airline_active": "Active status must be Y or N.",
 }
@@ -26,6 +27,8 @@ CONSTRAINT_MESSAGES = {
 def _db_error_message(err):
     if err.errno == errorcode.ER_DUP_ENTRY:
         return "This Airline ID already exists. Please choose another ID."
+    if err.errno == errorcode.ER_NO_REFERENCED_ROW_2:
+        return "Selected country does not exist."
     if err.errno == errorcode.ER_ROW_IS_REFERENCED_2:
         return "This airline is used by existing routes, so it cannot be deleted."
     if err.errno == errorcode.CR_CONN_HOST_ERROR:
@@ -53,6 +56,12 @@ def _find_or_404(airline_id):
     if airline is None:
         abort(404)
     return airline
+
+
+def _get_countries():
+    with get_cursor() as cur:
+        cur.execute(queries.LIST_COUNTRIES)
+        return cur.fetchall()
 
 
 @bp.get("/")
@@ -99,6 +108,7 @@ def new_airline():
     return render_template(
         "airlines/form.html",
         airline=None,
+        countries=_get_countries(),
         form={"active": "Y"},
         errors={},
     )
@@ -111,6 +121,7 @@ def create_airline():
         return render_template(
             "airlines/form.html",
             airline=None,
+            countries=_get_countries(),
             form=request.form,
             errors=errors,
         ), 400
@@ -132,7 +143,7 @@ def create_airline():
                     data["iata"],
                     data["icao"],
                     data["callsign"],
-                    data["country"],
+                    data["country_id"],
                     data["active"],
                 ),
             )
@@ -140,6 +151,7 @@ def create_airline():
         return render_template(
             "airlines/form.html",
             airline=None,
+            countries=_get_countries(),
             form=request.form,
             errors={"_form": _db_error_message(err)},
         ), 400
@@ -155,6 +167,7 @@ def edit_airline(airline_id):
     return render_template(
         "airlines/form.html",
         airline=airline,
+        countries=_get_countries(),
         form=form_data,
         errors={},
     )
@@ -168,6 +181,7 @@ def update_airline(airline_id):
         return render_template(
             "airlines/form.html",
             airline=airline,
+            countries=_get_countries(),
             form=request.form,
             errors=errors,
         ), 400
@@ -182,7 +196,7 @@ def update_airline(airline_id):
                     data["iata"],
                     data["icao"],
                     data["callsign"],
-                    data["country"],
+                    data["country_id"],
                     data["active"],
                     airline_id,
                 ),
@@ -191,6 +205,7 @@ def update_airline(airline_id):
         return render_template(
             "airlines/form.html",
             airline=airline,
+            countries=_get_countries(),
             form=request.form,
             errors={"_form": _db_error_message(err)},
         ), 400

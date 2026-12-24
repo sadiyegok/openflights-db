@@ -37,7 +37,18 @@
         {% endif %}
         {{ field('name', 'Name', required=true, extra='maxlength="255"') }}
         {{ field('alias', 'Alias', extra='maxlength="255"') }}
-        {{ field('country', 'Country', extra='maxlength="100"') }}
+        <div class="{{ 'field-error' if errors.get('country_id') }}">
+          <label for="country_id">Country</label>
+          <select id="country_id" name="country_id">
+            <option value="">— Select country (optional) —</option>
+            {% for c in countries %}
+              <option value="{{ c.country_id }}" {% if form.get('country_id')|string == c.country_id|string %}selected{% endif %}>
+                {{ c.country }}
+              </option>
+            {% endfor %}
+          </select>
+          {{ error('country_id') }}
+        </div>
       </div>
     </div>
 

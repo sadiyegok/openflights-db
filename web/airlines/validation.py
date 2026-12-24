@@ -78,10 +78,18 @@ def validate_airline(form, require_id=False):
         errors["callsign"] = "Callsign must be at most 255 characters."
     data["callsign"] = callsign
 
-    country = _clean(form, "country")
-    if country and len(country) > 100:
-        errors["country"] = "Country must be at most 100 characters."
-    data["country"] = country
+    raw_country_id = _clean(form, "country_id")
+    if raw_country_id is None:
+        data["country_id"] = None
+    else:
+        try:
+            cid = int(raw_country_id)
+            if cid <= 0:
+                errors["country_id"] = "Please select a valid country."
+            else:
+                data["country_id"] = cid
+        except ValueError:
+            errors["country_id"] = "Please select a valid country."
 
     active = (_clean(form, "active") or "N").upper()
     if active not in ("Y", "N"):
