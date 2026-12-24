@@ -1,0 +1,142 @@
+{# Author: Cansu Kurtulan #}
+{% extends "base.html" %}
+{% block title %}Aircraft Statistics – OpenFlights DB{% endblock %}
+
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+
+      <div>
+        <h1>Aircraft Statistics</h1>
+        <p>Aircraft types and manufacturer distribution.</p>
+      </div>
+
+      <a class="btn" href="{{ url_for('planes.list_planes') }}">
+        Back to list
+      </a>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<div class="grid">
+
+  <div class="card">
+    <p class="muted">Total Aircraft Types</p>
+    <h1>{{ summary.total_planes }}</h1>
+  </div>
+
+  <div class="card">
+    <p class="muted">Manufacturers</p>
+    <h1>{{ summary.total_manufacturers }}</h1>
+  </div>
+
+  <div class="card">
+    <p class="muted">With IATA Code</p>
+    <h1>{{ summary.with_iata }}</h1>
+  </div>
+
+  <div class="card">
+    <p class="muted">With ICAO Code</p>
+    <h1>{{ summary.with_icao }}</h1>
+  </div>
+
+</div>
+
+<div class="card">
+
+  <h2>Aircraft Types by Manufacturer</h2>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Manufacturer</th>
+          <th>Aircraft Count</th>
+          <th>Distribution</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for row in by_manufacturer %}
+        <tr>
+          <td>
+            <a href="{{ url_for('planes.list_planes',
+                               manufacturer=row.manufacturer) }}">
+              {{ row.manufacturer }}
+            </a>
+          </td>
+
+          <td>{{ row.aircraft_count }}</td>
+
+          <td style="width:45%;">
+            <div style="background:var(--soft); border-radius:4px;">
+              <div style="background:var(--sign);
+                          height:20px;
+                          border-radius:4px;
+                          width:{{ (row.aircraft_count / by_manufacturer[0].aircraft_count * 100)|round(1) }}%;">
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<div class="card">
+
+  <h2>Top Aircraft by Route Count</h2>
+
+  {% if not route_stats_available %}
+
+    <p class="muted">Route association data is not available yet.</p>
+
+  {% elif not top_routes %}
+
+    <p class="muted">No aircraft-route associations found.</p>
+
+  {% else %}
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Aircraft</th>
+          <th>Manufacturer</th>
+          <th>Route Count</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for row in top_routes %}
+        <tr>
+          <td>
+            <a href="{{ url_for('planes.detail', plane_id=row.plane_id) }}">
+              {{ row.name }}
+            </a>
+          </td>
+
+          <td>{{ row.manufacturer or '—' }}</td>
+          <td>{{ row.route_count }}</td>
+        </tr>
+        {% endfor %}
+
+      </tbody>
+    </table>
+  </div>
+
+  {% endif %}
+
+</div>
+
+{% endblock %}

@@ -7,7 +7,11 @@ from backend.airlines_repo import (
     update_airline,
 )
 
+# Planes API - Cansu Kurtulan
+from web.planes.api import api_bp as planes_api_bp
+
 app = Flask(__name__)
+app.register_blueprint(planes_api_bp)
 
 
 @app.get("/api/airlines")
