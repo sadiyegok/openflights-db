@@ -158,3 +158,13 @@ ONE_STOP_CONNECTIONS = """
     ORDER BY total_km
     LIMIT 10
 """
+
+
+# Planes used on one route (route_plane links route and plane)
+PLANES_OF_ROUTE = """
+    SELECT p.plane_id, p.name, p.iata_code
+    FROM route_plane rp
+    JOIN plane p ON rp.plane_id = p.plane_id
+    WHERE rp.route_id = %s
+    ORDER BY p.name
+"""
