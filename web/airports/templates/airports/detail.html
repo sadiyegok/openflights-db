@@ -139,4 +139,31 @@
   </div>
 </div>
 {% endif %}
+
+{# Kalkan rotalarda kullanılan uçaklar #}
+{% if planes %}
+<div class="form-section">
+  <div>
+    <h2>Planes</h2>
+    <p class="muted">{{ planes | length }} plane type{{ '' if planes | length == 1 else 's' }}</p>
+  </div>
+  <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="Planes">
+    <table>
+      <thead>
+        <tr><th>IATA</th><th>Plane</th><th>Manufacturer</th><th class="num">Departing routes</th></tr>
+      </thead>
+      <tbody>
+        {% for p in planes %}
+        <tr>
+          <td><span class="code">{{ p.iata_code or '—' }}</span></td>
+          <td><a class="place" href="{{ url_for('planes.detail', plane_id=p.plane_id) }}">{{ p.name }}</a></td>
+          <td>{{ p.manufacturer or '—' }}</td>
+          <td class="num">{{ "{:,}".format(p.route_count) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
 {% endblock %}

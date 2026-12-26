@@ -13,8 +13,7 @@ bp = Blueprint("airports", __name__, url_prefix="/airports", template_folder="te
 # Bir sayfada gösterilecek satır sayısı
 PER_PAGE = 50
 
-# İstatistik sayfasında gösterilecek ülke sayıları
-TOP_COUNTRIES = 10
+# İstatistik sayfasında gösterilecek ülke sayısı
 TOP_BUSIEST = 20
 
 # Veritabanı kuralı -> kullanıcıya gösterilecek mesaj
@@ -130,7 +129,7 @@ def list_airports():
 
 @bp.get("/<int:airport_id>")
 def detail(airport_id):
-    # Havalimanı detay sayfası: bilgiler, rota sayıları, gidilen yerler, havayolları
+    # Havalimanı detay sayfası: bilgiler, rota sayıları, gidilen yerler, havayolları, uçaklar
     airport = _find_or_404(airport_id)
     with get_cursor() as cur:
         cur.execute(queries.COUNT_DEPARTURES, (airport_id,))
@@ -139,16 +138,18 @@ def detail(airport_id):
         destinations = cur.fetchall()
         cur.execute(queries.LIST_AIRLINES, (airport_id,))
         airlines = cur.fetchall()
+        cur.execute(queries.LIST_PLANES, (airport_id,))
+        planes = cur.fetchall()
     return render_template("airports/detail.html", airport=airport, departures=departures,
-                           destinations=destinations, airlines=airlines)
+                           destinations=destinations, airlines=airlines, planes=planes)
 
 
 @bp.get("/stats")
 def stats():
     # İstatistik sayfası
     with get_cursor() as cur:
-        cur.execute(queries.STATS_BY_COUNTRY, (TOP_COUNTRIES,))
-        by_country = cur.fetchall()
+        cur.execute(queries.STATS_NO_ROUTES)
+        coverage = cur.fetchone()
         cur.execute(queries.STATS_HIGHEST)
         highest = cur.fetchall()
         cur.execute(queries.STATS_BY_DST)
@@ -157,7 +158,7 @@ def stats():
         busiest = cur.fetchall()
         cur.execute(queries.STATS_MOST_COUNTRIES)
         most_countries = cur.fetchall()
-    return render_template("airports/stats.html", by_country=by_country, highest=highest,
+    return render_template("airports/stats.html", coverage=coverage, highest=highest,
                            by_dst=by_dst, busiest=busiest, most_countries=most_countries,
                            dst_choices=DST_CHOICES)
 
