@@ -84,6 +84,16 @@ python -m web.app
 
 Open http://127.0.0.1:5000 in the browser.
 
+If port 5000 is already in use (on a Mac, AirPlay often uses it), start the site
+on another port:
+
+```
+python -m flask --app web.app run --port 5001
+```
+
+Then open http://127.0.0.1:5001. On a Mac you may need to write `python3`
+instead of `python`.
+
 ## Project folders
 
 | Folder     | Content                                 |
