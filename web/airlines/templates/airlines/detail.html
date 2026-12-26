@@ -22,6 +22,10 @@
 {% endblock %}
 
 {% block content %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="flash flash-{{ category }}">{{ message }}</div>
+  {% endfor %}
+
   <table>
     <tbody>
       <tr><th>Airline ID</th><td>{{ airline.airline_id }}</td></tr>
@@ -34,4 +38,35 @@
       <tr><th>Active</th><td>{{ 'Yes (Y)' if airline.active == 'Y' else 'No (N)' }}</td></tr>
     </tbody>
   </table>
+
+  {% if top_airports %}
+  <div class="form-section" style="margin-top: 2rem;">
+    <h2>Top Departure Airports (Hubs)</h2>
+    <div class="table-wrap table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>IATA</th>
+            <th>Airport</th>
+            <th>Country</th>
+            <th class="num">Departing Routes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ap in top_airports %}
+          <tr>
+            <td><span class="code">{{ ap.iata_code or '—' }}</span></td>
+            <td>
+              <a class="place" href="{{ url_for('airports.detail', airport_id=ap.airport_id) }}">{{ ap.name }}</a>
+              <div class="muted">{{ ap.city or '—' }}</div>
+            </td>
+            <td>{{ ap.country_name or '—' }}</td>
+            <td class="num">{{ "{:,}".format(ap.route_count) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
 {% endblock %}

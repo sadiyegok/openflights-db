@@ -67,4 +67,28 @@
     </tbody>
   </table>
   {% endif %}
+
+  {% if top_countries_served %}
+  <h2 style="margin-top: 2rem;">Top Airlines by Countries Served</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Airline</th>
+        <th>IATA</th>
+        <th class="num">Countries Served</th>
+        <th class="num">Total Routes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in top_countries_served %}
+      <tr>
+        <td><a href="{{ url_for('airlines.detail', airline_id=row.airline_id) }}">{{ row.name }}</a></td>
+        <td>{{ row.iata or '—' }}</td>
+        <td class="num">{{ row.country_count }}</td>
+        <td class="num">{{ "{:,}".format(row.route_count) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
 {% endblock %}

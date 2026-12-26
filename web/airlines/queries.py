@@ -108,3 +108,38 @@ GROUP BY al.airline_id, al.name, al.iata, c.name
 ORDER BY route_count DESC
 LIMIT %s
 """
+
+# Non-trivial query 3: Top departure airports (hubs) for a specific airline (detail page)
+AIRLINE_TOP_DEPARTURE_AIRPORTS = """
+SELECT
+    a.airport_id,
+    a.iata_code,
+    a.name,
+    a.city,
+    c.name AS country_name,
+    COUNT(r.route_id) AS route_count
+FROM route r
+JOIN airport a ON r.source_airport_id = a.airport_id
+LEFT JOIN country c ON a.country_id = c.country_id
+WHERE r.airline_id = %s
+GROUP BY a.airport_id, a.iata_code, a.name, a.city, c.name
+ORDER BY route_count DESC
+LIMIT %s
+"""
+
+# Non-trivial query 4: Top airlines by number of distinct destination countries served (4-table JOIN)
+STATS_TOP_COUNTRIES_SERVED = """
+SELECT
+    al.airline_id,
+    al.name,
+    al.iata,
+    COUNT(DISTINCT c.country_id) AS country_count,
+    COUNT(r.route_id) AS route_count
+FROM airlines al
+JOIN route r ON r.airline_id = al.airline_id
+JOIN airport a ON r.destination_airport_id = a.airport_id
+JOIN country c ON a.country_id = c.country_id
+GROUP BY al.airline_id, al.name, al.iata
+ORDER BY country_count DESC, route_count DESC
+LIMIT %s
+"""

@@ -100,7 +100,18 @@ def list_airlines():
 @bp.get("/<int:airline_id>")
 def detail(airline_id):
     airline = _find_or_404(airline_id)
-    return render_template("airlines/detail.html", airline=airline)
+    top_airports = []
+    with get_cursor() as cur:
+        try:
+            cur.execute(queries.AIRLINE_TOP_DEPARTURE_AIRPORTS, (airline_id, 10))
+            top_airports = cur.fetchall()
+        except mysql.connector.Error:
+            top_airports = []
+    return render_template(
+        "airlines/detail.html",
+        airline=airline,
+        top_airports=top_airports,
+    )
 
 
 @bp.get("/new")
@@ -231,6 +242,7 @@ def delete_airline(airline_id):
 @bp.get("/stats")
 def stats():
     top_routes = []
+    top_countries_served = []
     with get_cursor() as cur:
         cur.execute(queries.STATS_SUMMARY)
         summary = cur.fetchone()
@@ -238,16 +250,37 @@ def stats():
         cur.execute(queries.STATS_BY_COUNTRY, (TOP_COUNTRIES,))
         by_country = cur.fetchall()
 
-        # route tablosu veritabanında varsa JOIN istatistiğini de getir
         try:
             cur.execute(queries.STATS_TOP_ROUTES, (TOP_ROUTES,))
             top_routes = cur.fetchall()
         except mysql.connector.Error:
             top_routes = []
 
+        try:
+            cur.execute(queries.STATS_TOP_COUNTRIES_SERVED, (TOP_ROUTES,))
+            top_countries_served = cur.fetchall()
+        except mysql.connector.Error:
+            top_countries_served = []
+
     return render_template(
         "airlines/stats.html",
         summary=summary,
         by_country=by_country,
         top_routes=top_routes,
+        top_countries_served=top_countries_served,
     )
+
+@bp.errorhandler(404)
+def not_found(_err):
+    return render_template(
+        "airlines/error.html",
+        message="The requested airline could not be found.",
+    ), 404
+
+
+@bp.errorhandler(mysql.connector.Error)
+def db_error(err):
+    return render_template(
+        "airlines/error.html",
+        message=_db_error_message(err),
+    ), 500

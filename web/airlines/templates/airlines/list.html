@@ -52,6 +52,10 @@
 {% endblock %}
 
 {% block content %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="flash flash-{{ category }}">{{ message }}</div>
+  {% endfor %}
+
   <p>Showing <strong>{{ airlines|length }}</strong> of <strong>{{ total }}</strong> airlines (Page {{ page }} / {{ total_pages }}).</p>
 
   {% if airlines %}

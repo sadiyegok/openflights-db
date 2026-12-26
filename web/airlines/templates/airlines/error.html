@@ -1,0 +1,15 @@
+{# Author: Seyma Bozuntu #}
+{% extends "base.html" %}
+{% block title %}Error – OpenFlights DB{% endblock %}
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <h1>Something went wrong</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="flash flash-error">{{ message }}</div>
+<a class="btn" href="{{ url_for('airlines.list_airlines') }}">Back to airlines</a>
+{% endblock %}
