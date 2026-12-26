@@ -1,3 +1,4 @@
+# Author: Barış İncekarasulu
 # airports.dat verisini schema/airport.sql kurallarına göre kontrol eder
 import csv
 import re

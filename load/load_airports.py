@@ -1,3 +1,4 @@
+# Author: Barış İncekarasulu
 import csv
 import os
 from collections import Counter

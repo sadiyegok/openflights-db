@@ -1,3 +1,4 @@
+# Author: Barış İncekarasulu
 import mysql.connector
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
                    request, url_for)

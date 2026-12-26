@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Airport module: CRUD, search and statistics queries
--- Author: Baris Incekarasulu (Member 3 - Airport Module)
+-- Author: Barış İncekarasulu (Member 3 - Airport Module)
 -- MySQL 8 | mysql-connector-python (%s placeholders)
 -- ============================================================================
 

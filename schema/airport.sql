@@ -1,6 +1,6 @@
 -- =========================================
 -- AIRPORT TABLE (OpenFlights dataset - MySQL 8.0.16+)
--- Author: Baris Incekarasulu
+-- Author: Barış İncekarasulu
 -- =========================================
 
 CREATE TABLE IF NOT EXISTS airport (

@@ -1,3 +1,4 @@
+# Author: Barış İncekarasulu
 import re
 
 # DST kodları ve anlamları

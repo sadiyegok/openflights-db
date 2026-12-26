@@ -1,3 +1,4 @@
+# Author: Barış İncekarasulu
 # Havalimanı modülünün ham SQL sorguları (queries/airport_queries.sql ile aynı)
 
 # 1.1 Yeni havalimanı ekler
