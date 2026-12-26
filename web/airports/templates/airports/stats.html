@@ -7,7 +7,7 @@
       <h1>Airport statistics</h1>
       <a class="btn" href="{{ url_for('airports.list_airports') }}">All airports</a>
     </div>
-    <p>Countries with the most airports, the busiest airport of each country, the highest airports and daylight saving regions.</p>
+    <p>Countries with the most airports, airports reaching the most countries, the busiest airport of each country, the highest airports and daylight saving regions.</p>
   </div>
 </div>
 {% endblock %}
@@ -28,6 +28,32 @@
           <td><a class="place" href="{{ url_for('airports.list_airports', country_id=c.country_id) }}">{{ c.country_name }}</a></td>
           <td class="num">{{ "{:,}".format(c.total_airports) }}</td>
           <td class="num">{{ "{:,}".format(c.avg_altitude_ft) if c.avg_altitude_ft is not none else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# En çok yabancı ülkeye uçulan havalimanları #}
+<div class="form-section">
+  <div>
+    <h2>Airports reaching the most countries</h2>
+    <p class="muted">Direct routes to foreign countries</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>IATA</th><th>Airport</th><th>Country</th><th class="num">Countries reached</th></tr>
+      </thead>
+      <tbody>
+        {% for a in most_countries %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><span class="code">{{ a.iata_code or '—' }}</span></td>
+          <td><a class="place" href="{{ url_for('airports.detail', airport_id=a.airport_id) }}">{{ a.name }}</a></td>
+          <td>{{ a.country_name or '—' }}</td>
+          <td class="num">{{ a.country_count }}</td>
         </tr>
         {% endfor %}
       </tbody>

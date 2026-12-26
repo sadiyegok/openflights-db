@@ -102,12 +102,13 @@ LIST_DESTINATIONS = """
 # 2.12 Havalimanından kalkan havayollarını getirir
 LIST_AIRLINES = """
     SELECT
-        al.airline_id, al.name, al.country,
+        al.airline_id, al.name, c.name AS country,
         COUNT(*) AS route_count
     FROM route r
     JOIN airlines al ON r.airline_id = al.airline_id
+    LEFT JOIN country c ON al.country_id = c.country_id
     WHERE r.source_airport_id = %s
-    GROUP BY al.airline_id, al.name, al.country
+    GROUP BY al.airline_id, al.name, c.name
     ORDER BY route_count DESC, al.name ASC
 """
 
@@ -178,6 +179,21 @@ STATS_BUSIEST_BY_COUNTRY = """
     LIMIT %s
 """
 
+# 3.5 En çok yabancı ülkeye uçulan 10 havalimanı
+STATS_MOST_COUNTRIES = """
+    SELECT
+        src.airport_id, src.name, src.iata_code, c.name AS country_name,
+        COUNT(DISTINCT dst.country_id) AS country_count
+    FROM route r
+    JOIN airport src ON r.source_airport_id = src.airport_id
+    JOIN airport dst ON r.dest_airport_id = dst.airport_id
+    LEFT JOIN country c ON src.country_id = c.country_id
+    WHERE dst.country_id <> src.country_id
+    GROUP BY src.airport_id, src.name, src.iata_code, c.name
+    ORDER BY country_count DESC, src.name ASC
+    LIMIT 10
+"""
+
 # 4.1 Havalimanının tüm alanlarını günceller
 UPDATE_AIRPORT = """
     UPDATE airport
@@ -195,6 +211,26 @@ UPDATE_AIRPORT = """
         airport_type = %s,
         data_source  = %s
     WHERE airport_id = %s
+"""
+
+# 4.3 Havalimanının rotalarındaki mesafeyi yeniden hesaplar (Haversine, km)
+UPDATE_ROUTE_DISTANCES = """
+    UPDATE route r
+    JOIN airport src ON r.source_airport_id = src.airport_id
+    JOIN airport dst ON r.dest_airport_id = dst.airport_id
+    SET r.distance_km = NULLIF(ROUND(2 * 6371 * ASIN(SQRT(
+            POWER(SIN(RADIANS(dst.latitude - src.latitude) / 2), 2)
+            + COS(RADIANS(src.latitude)) * COS(RADIANS(dst.latitude))
+            * POWER(SIN(RADIANS(dst.longitude - src.longitude) / 2), 2)
+        ))), 0)
+    WHERE r.source_airport_id = %s OR r.dest_airport_id = %s
+"""
+
+# 4.4 Aynı rotaların süresini mesafeden hesaplar (800 km/sa + 30 dk)
+UPDATE_ROUTE_DURATIONS = """
+    UPDATE route
+    SET est_duration_min = ROUND(distance_km / 800e0 * 60) + 30
+    WHERE source_airport_id = %s OR dest_airport_id = %s
 """
 
 # 5.0 Havalimanını kullanan rotaları sayar
