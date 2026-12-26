@@ -26,30 +26,6 @@ FOR UPDATE;
 -- 2. READ
 -- ============================================================================
 
--- 2.1 List airports page by page
-SELECT
-    a.airport_id,
-    a.name,
-    a.city,
-    c.name AS country_name,
-    a.iata_code,
-    a.icao_code,
-    a.latitude,
-    a.longitude,
-    a.altitude_ft,
-    a.timezone,
-    a.dst,
-    a.tz_timezone,
-    a.airport_type
-FROM airport a
-LEFT JOIN country c ON a.country_id = c.country_id
-ORDER BY a.name ASC, a.airport_id ASC
-LIMIT %s OFFSET %s;
-
--- 2.2 Count all airports
-SELECT COUNT(*) AS total_airports
-FROM airport;
-
 -- 2.3 Get one airport by id
 SELECT
     a.airport_id,
@@ -70,39 +46,6 @@ SELECT
 FROM airport a
 LEFT JOIN country c ON a.country_id = c.country_id
 WHERE a.airport_id = %s;
-
--- 2.4 Find an airport by IATA or ICAO code
-SELECT
-    a.airport_id,
-    a.name,
-    a.city,
-    c.name AS country_name,
-    a.iata_code,
-    a.icao_code,
-    a.latitude,
-    a.longitude,
-    a.tz_timezone
-FROM airport a
-LEFT JOIN country c ON a.country_id = c.country_id
-WHERE a.iata_code = %s OR a.icao_code = %s;
-
--- 2.5 Autocomplete search by name, city or IATA code
-SELECT
-    a.airport_id,
-    a.name,
-    a.city,
-    a.iata_code,
-    c.name AS country_name
-FROM airport a
-LEFT JOIN country c ON a.country_id = c.country_id
-WHERE a.iata_code IS NOT NULL
-  AND (
-      a.name LIKE CONCAT('%', %s, '%')
-      OR a.city LIKE CONCAT('%', %s, '%')
-      OR a.iata_code LIKE CONCAT(%s, '%')
-  )
-ORDER BY a.name ASC, a.airport_id ASC
-LIMIT 15;
 
 -- 2.6 Search airports with optional filters (NULL = filter not used)
 SELECT
@@ -290,13 +233,6 @@ SET country_id   = %s,
     tz_timezone  = %s,
     airport_type = %s,
     data_source  = %s
-WHERE airport_id = %s;
-
--- 4.2 Update only codes and type
-UPDATE airport
-SET iata_code    = %s,
-    icao_code    = %s,
-    airport_type = %s
 WHERE airport_id = %s;
 
 -- 4.3 Recalculate the distance of the airport's routes (Haversine, km)
