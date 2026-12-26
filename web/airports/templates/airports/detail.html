@@ -72,6 +72,11 @@
     <div><strong>{{ "{:,}".format(departures.total_routes) }}</strong> total</div>
     <div><strong>{{ "{:,}".format(departures.domestic_routes) }}</strong> domestic</div>
     <div><strong>{{ "{:,}".format(departures.international_routes) }}</strong> international</div>
+    {# Ülkesi bilinmeyen rotalar (varsa) #}
+    {% set unknown_routes = departures.total_routes - departures.domestic_routes - departures.international_routes %}
+    {% if unknown_routes %}
+    <div><strong>{{ "{:,}".format(unknown_routes) }}</strong> unknown country</div>
+    {% endif %}
   </div>
   {% else %}
   <p>No departing routes in the dataset.</p>

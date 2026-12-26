@@ -85,6 +85,12 @@ def _check_codes(data, errors, own_id=None):
                 errors["icao_code"] = f"This ICAO code is already used by {other['name']}."
 
 
+def _location_changed(airport, data):
+    # Yeni koordinat kayıttakinden farklı mı bakar (tabloda 6 basamak tutulur)
+    return any(round(data[field], 6) != float(airport[field])
+               for field in ("latitude", "longitude"))
+
+
 def _render_form(form, errors, countries, airport=None):
     # Ekleme / düzenleme formunu gösterir
     return render_template("airports/form.html", form=form, errors=errors, airport=airport,
@@ -149,8 +155,11 @@ def stats():
         by_dst = cur.fetchall()
         cur.execute(queries.STATS_BUSIEST_BY_COUNTRY, (TOP_BUSIEST,))
         busiest = cur.fetchall()
+        cur.execute(queries.STATS_MOST_COUNTRIES)
+        most_countries = cur.fetchall()
     return render_template("airports/stats.html", by_country=by_country, highest=highest,
-                           by_dst=by_dst, busiest=busiest, dst_choices=DST_CHOICES)
+                           by_dst=by_dst, busiest=busiest, most_countries=most_countries,
+                           dst_choices=DST_CHOICES)
 
 
 # ---------- CREATE ----------
@@ -216,6 +225,10 @@ def update_airport(airport_id):
                 data["altitude_ft"], data["timezone"], data["dst"],
                 data["tz_timezone"], data["airport_type"], airport["data_source"],
                 airport_id))
+            # Konum değiştiyse rotaların mesafesini ve süresini de günceller
+            if _location_changed(airport, data):
+                cur.execute(queries.UPDATE_ROUTE_DISTANCES, (airport_id, airport_id))
+                cur.execute(queries.UPDATE_ROUTE_DURATIONS, (airport_id, airport_id))
     except mysql.connector.Error as err:
         # Veritabanı değişikliği reddetti
         errors["_form"] = _db_error_message(err)

@@ -172,12 +172,13 @@ ORDER BY airline_count DESC, dst.name ASC;
 
 -- 2.12 List airlines departing from an airport
 SELECT
-    al.airline_id, al.name, al.country,
+    al.airline_id, al.name, c.name AS country,
     COUNT(*) AS route_count
 FROM route r
 JOIN airlines al ON r.airline_id = al.airline_id
+LEFT JOIN country c ON al.country_id = c.country_id
 WHERE r.source_airport_id = %s
-GROUP BY al.airline_id, al.name, al.country
+GROUP BY al.airline_id, al.name, c.name
 ORDER BY route_count DESC, al.name ASC;
 
 
@@ -249,6 +250,19 @@ WHERE ra.rank_in_country = 1
 ORDER BY ra.route_count DESC, c.name ASC
 LIMIT %s;
 
+-- 3.5 Top 10 airports by number of foreign countries reached
+SELECT
+    src.airport_id, src.name, src.iata_code, c.name AS country_name,
+    COUNT(DISTINCT dst.country_id) AS country_count
+FROM route r
+JOIN airport src ON r.source_airport_id = src.airport_id
+JOIN airport dst ON r.dest_airport_id = dst.airport_id
+LEFT JOIN country c ON src.country_id = c.country_id
+WHERE dst.country_id <> src.country_id
+GROUP BY src.airport_id, src.name, src.iata_code, c.name
+ORDER BY country_count DESC, src.name ASC
+LIMIT 10;
+
 
 -- ============================================================================
 -- 4. UPDATE
@@ -277,6 +291,22 @@ SET iata_code    = %s,
     icao_code    = %s,
     airport_type = %s
 WHERE airport_id = %s;
+
+-- 4.3 Recalculate the distance of the airport's routes (Haversine, km)
+UPDATE route r
+JOIN airport src ON r.source_airport_id = src.airport_id
+JOIN airport dst ON r.dest_airport_id = dst.airport_id
+SET r.distance_km = NULLIF(ROUND(2 * 6371 * ASIN(SQRT(
+        POWER(SIN(RADIANS(dst.latitude - src.latitude) / 2), 2)
+        + COS(RADIANS(src.latitude)) * COS(RADIANS(dst.latitude))
+        * POWER(SIN(RADIANS(dst.longitude - src.longitude) / 2), 2)
+    ))), 0)
+WHERE r.source_airport_id = %s OR r.dest_airport_id = %s;
+
+-- 4.4 Recalculate the duration of the same routes (800 km/h + 30 minutes)
+UPDATE route
+SET est_duration_min = ROUND(distance_km / 800e0 * 60) + 30
+WHERE source_airport_id = %s OR dest_airport_id = %s;
 
 
 -- ============================================================================
