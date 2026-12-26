@@ -47,10 +47,11 @@ USE openflights_db;
 Run these files in this order (the tables are linked with foreign keys):
 
 1. `schema/country.sql`
-2. `schema/airport.sql`
-3. `schema/airlines.sql`
-4. `schema/plane.sql`
-5. `schema/route.sql` (creates `route` and `route_plane`)
+2. `schema/time_zone.sql`
+3. `schema/airport.sql`
+4. `schema/airlines.sql`
+5. `schema/plane.sql`
+6. `schema/route.sql` (creates `route` and `route_plane`)
 
 ### 5. Load the data
 
@@ -71,6 +72,7 @@ Expected number of rows:
 | ------------- | ------ |
 | `country`     | 259    |
 | `airport`     | 7,698  |
+| `time_zone`   | 344    |
 | `airlines`    | 6,162  |
 | `plane`       | 246    |
 | `route`       | 66,760 |

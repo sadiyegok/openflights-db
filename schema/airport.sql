@@ -13,9 +13,8 @@ CREATE TABLE IF NOT EXISTS airport (
     latitude      DECIMAL(9, 6) NOT NULL,
     longitude     DECIMAL(9, 6) NOT NULL,
     altitude_ft   INT,
-    timezone      DECIMAL(4, 2),
+    time_zone_id  INT,
     dst           CHAR(1),
-    tz_timezone   VARCHAR(64),
     airport_type  VARCHAR(30) NOT NULL DEFAULT 'airport',
     data_source   VARCHAR(50) NOT NULL DEFAULT 'User',
 
@@ -45,10 +44,6 @@ CREATE TABLE IF NOT EXISTS airport (
     CONSTRAINT chk_airport_altitude
         CHECK (altitude_ft IS NULL OR altitude_ft BETWEEN -1500 AND 30000),
 
-    -- UTC offset
-    CONSTRAINT chk_airport_timezone
-        CHECK (timezone IS NULL OR timezone BETWEEN -12 AND 14),
-
     -- DST codes from OpenFlights
     CONSTRAINT chk_airport_dst
         CHECK (dst IS NULL OR dst IN ('E', 'A', 'S', 'O', 'Z', 'N', 'U')),
@@ -66,6 +61,10 @@ CREATE TABLE IF NOT EXISTS airport (
         REFERENCES country(country_id)
         ON DELETE SET NULL
         ON UPDATE CASCADE,
+
+    CONSTRAINT fk_airport_time_zone
+        FOREIGN KEY (time_zone_id)
+        REFERENCES time_zone(time_zone_id),
 
     -- Faster search by name and city
     INDEX idx_airport_name (name),

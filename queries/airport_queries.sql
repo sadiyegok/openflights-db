@@ -11,20 +11,29 @@
 -- 1.1 Add a new airport
 INSERT INTO airport (
     airport_id, country_id, name, city, iata_code, icao_code,
-    latitude, longitude, altitude_ft, timezone, dst,
-    tz_timezone, airport_type, data_source
+    latitude, longitude, altitude_ft, time_zone_id, dst,
+    airport_type, data_source
 )
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
 
 -- 1.2 Get the next free airport_id
 SELECT COALESCE(MAX(airport_id), 0) + 1 AS next_airport_id
 FROM airport
 FOR UPDATE;
 
+-- 1.3 Add a time zone
+INSERT INTO time_zone (tz_name, utc_offset)
+VALUES (%s, %s);
+
 
 -- ============================================================================
 -- 2. READ
 -- ============================================================================
+
+-- 2.0 Find a time zone by name and offset
+SELECT time_zone_id
+FROM time_zone
+WHERE tz_name <=> %s AND utc_offset <=> CAST(%s AS DECIMAL(4, 2));
 
 -- 2.3 Get one airport by id
 SELECT
@@ -38,13 +47,14 @@ SELECT
     a.latitude,
     a.longitude,
     a.altitude_ft,
-    a.timezone,
+    tz.utc_offset AS timezone,
     a.dst,
-    a.tz_timezone,
+    tz.tz_name AS tz_timezone,
     a.airport_type,
     a.data_source
 FROM airport a
 LEFT JOIN country c ON a.country_id = c.country_id
+LEFT JOIN time_zone tz ON a.time_zone_id = tz.time_zone_id
 WHERE a.airport_id = %s;
 
 -- 2.6 Search airports with optional filters (NULL = filter not used)
@@ -58,7 +68,6 @@ SELECT
     a.latitude,
     a.longitude,
     a.altitude_ft,
-    a.timezone,
     a.airport_type
 FROM airport a
 LEFT JOIN country c ON a.country_id = c.country_id
@@ -228,9 +237,8 @@ SET country_id   = %s,
     latitude     = %s,
     longitude    = %s,
     altitude_ft  = %s,
-    timezone     = %s,
+    time_zone_id = %s,
     dst          = %s,
-    tz_timezone  = %s,
     airport_type = %s,
     data_source  = %s
 WHERE airport_id = %s;

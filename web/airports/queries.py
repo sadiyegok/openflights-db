@@ -5,10 +5,10 @@
 INSERT_AIRPORT = """
     INSERT INTO airport (
         airport_id, country_id, name, city, iata_code, icao_code,
-        latitude, longitude, altitude_ft, timezone, dst,
-        tz_timezone, airport_type, data_source
+        latitude, longitude, altitude_ft, time_zone_id, dst,
+        airport_type, data_source
     )
-    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
 """
 
 # 1.2 Sıradaki boş airport_id'yi verir
@@ -18,15 +18,29 @@ NEXT_AIRPORT_ID = """
     FOR UPDATE
 """
 
+# 1.3 Saat dilimini ekler
+INSERT_TIME_ZONE = """
+    INSERT INTO time_zone (tz_name, utc_offset)
+    VALUES (%s, %s)
+"""
+
+# 2.0 Saat dilimini ad ve farka göre bulur
+FIND_TIME_ZONE = """
+    SELECT time_zone_id
+    FROM time_zone
+    WHERE tz_name <=> %s AND utc_offset <=> CAST(%s AS DECIMAL(4, 2))
+"""
+
 # 2.3 Tek havalimanını id ile getirir
 GET_AIRPORT = """
     SELECT
         a.airport_id, a.country_id, c.name AS country_name,
         a.name, a.city, a.iata_code, a.icao_code,
-        a.latitude, a.longitude, a.altitude_ft, a.timezone, a.dst,
-        a.tz_timezone, a.airport_type, a.data_source
+        a.latitude, a.longitude, a.altitude_ft, tz.utc_offset AS timezone, a.dst,
+        tz.tz_name AS tz_timezone, a.airport_type, a.data_source
     FROM airport a
     LEFT JOIN country c ON a.country_id = c.country_id
+    LEFT JOIN time_zone tz ON a.time_zone_id = tz.time_zone_id
     WHERE a.airport_id = %s
 """
 
@@ -35,7 +49,7 @@ SEARCH_AIRPORTS = """
     SELECT
         a.airport_id, a.name, a.city, c.name AS country_name,
         a.iata_code, a.icao_code, a.latitude, a.longitude,
-        a.altitude_ft, a.timezone, a.airport_type
+        a.altitude_ft, a.airport_type
     FROM airport a
     LEFT JOIN country c ON a.country_id = c.country_id
     WHERE (%s IS NULL OR a.name LIKE CONCAT('%', %s, '%'))
@@ -216,9 +230,8 @@ UPDATE_AIRPORT = """
         latitude     = %s,
         longitude    = %s,
         altitude_ft  = %s,
-        timezone     = %s,
+        time_zone_id = %s,
         dst          = %s,
-        tz_timezone  = %s,
         airport_type = %s,
         data_source  = %s
     WHERE airport_id = %s

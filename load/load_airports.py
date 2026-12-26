@@ -36,10 +36,10 @@ SKIP_NO_COUNTRY = "Ulke country tablosunda bulunamadi"
 INSERT_SQL = """
     INSERT INTO airport (
         airport_id, country_id, name, city, iata_code, icao_code,
-        latitude, longitude, altitude_ft, timezone, dst,
-        tz_timezone, airport_type, data_source
+        latitude, longitude, altitude_ft, time_zone_id, dst,
+        airport_type, data_source
     )
-    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new
     ON DUPLICATE KEY UPDATE
         country_id   = new.country_id,
         name         = new.name,
@@ -49,9 +49,8 @@ INSERT_SQL = """
         latitude     = new.latitude,
         longitude    = new.longitude,
         altitude_ft  = new.altitude_ft,
-        timezone     = new.timezone,
+        time_zone_id = new.time_zone_id,
         dst          = new.dst,
-        tz_timezone  = new.tz_timezone,
         airport_type = new.airport_type,
         data_source  = new.data_source
 """
@@ -78,7 +77,25 @@ def to_float(val):
         return None
 
 
-def parse_row(row, country_map):
+def time_zone_id(cur, tz_map, tz_name, offset):
+    # Saat diliminin id'sini verir, tabloda yoksa ekler
+    if tz_name is None and offset is None:
+        return None
+    key = (tz_name, offset)
+    if key not in tz_map:
+        cur.execute("INSERT INTO time_zone (tz_name, utc_offset) VALUES (%s, %s);", key)
+        tz_map[key] = cur.lastrowid
+    return tz_map[key]
+
+
+def load_time_zone_map(cur):
+    # (ad, fark) -> time_zone_id
+    cur.execute("SELECT time_zone_id, tz_name, utc_offset FROM time_zone;")
+    return {(name, None if offset is None else float(offset)): tz_id
+            for tz_id, name, offset in cur.fetchall()}
+
+
+def parse_row(row, country_map, cur, tz_map):
     # Satırı tabloya uygun tuple'a çevirir; atlanacaksa (None, neden) döner
     if not row or len(row) < 14:
         return None, SKIP_BAD_ROW
@@ -111,19 +128,18 @@ def parse_row(row, country_map):
     altitude = to_float(row[8])
     altitude_ft = int(round(altitude)) if altitude is not None else None
 
-    timezone = to_float(row[9])
+    tz_id = time_zone_id(cur, tz_map, clean_val(row[11]), to_float(row[9]))
 
     dst_raw = clean_val(row[10])
     dst = dst_raw.upper() if dst_raw and dst_raw.upper() in VALID_DST else None
 
-    tz_timezone = clean_val(row[11])
     airport_type = clean_val(row[12])
     data_source = clean_val(row[13])
 
     values = (
         airport_id, country_id, name, city, iata_code, icao_code,
-        latitude, longitude, altitude_ft, timezone, dst,
-        tz_timezone, airport_type, data_source
+        latitude, longitude, altitude_ft, tz_id, dst,
+        airport_type, data_source
     )
     return values, None
 
@@ -157,6 +173,7 @@ def load_airports():
             print("Hata: 'country' tablosu bos. Once country tablosunu doldurun.")
             return
 
+        tz_map = load_time_zone_map(cur)
         total = 0
         loaded = 0
         skipped = Counter()
@@ -166,7 +183,7 @@ def load_airports():
         with open(DATA_PATH, mode="r", encoding="utf-8") as f:
             for row in csv.reader(f):
                 total += 1
-                values, reason = parse_row(row, country_map)
+                values, reason = parse_row(row, country_map, cur, tz_map)
                 if reason:
                     skipped[reason] += 1
                     if reason == SKIP_NO_COUNTRY:

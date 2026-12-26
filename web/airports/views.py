@@ -27,7 +27,7 @@ CONSTRAINT_MESSAGES = {
     "chk_airport_latitude": "Latitude must be between -90 and 90.",
     "chk_airport_longitude": "Longitude must be between -180 and 180.",
     "chk_airport_altitude": "Altitude must be between -1500 and 30000.",
-    "chk_airport_timezone": "UTC offset must be between -12 and 14.",
+    "chk_time_zone_offset": "UTC offset must be between -12 and 14.",
     "chk_airport_dst": "Please choose a DST code from the list.",
     "chk_airport_type": "Please choose a type from the list.",
     "chk_airport_source": "The data source is not valid.",
@@ -83,6 +83,19 @@ def _check_codes(data, errors, own_id=None):
                 errors["iata_code"] = f"This IATA code is already used by {other['name']}."
             if data["icao_code"] and other["icao_code"] == data["icao_code"]:
                 errors["icao_code"] = f"This ICAO code is already used by {other['name']}."
+
+
+def _time_zone_id(cur, data):
+    # Saat diliminin id'sini verir, tabloda yoksa ekler
+    values = (data["tz_timezone"], data["timezone"])
+    if values == (None, None):
+        return None
+    cur.execute(queries.FIND_TIME_ZONE, values)
+    rows = cur.fetchall()
+    if rows:
+        return rows[0]["time_zone_id"]
+    cur.execute(queries.INSERT_TIME_ZONE, values)
+    return cur.lastrowid
 
 
 def _location_changed(airport, data):
@@ -188,8 +201,8 @@ def create_airport():
             cur.execute(queries.INSERT_AIRPORT, (
                 new_id, data["country_id"], data["name"], data["city"],
                 data["iata_code"], data["icao_code"], data["latitude"], data["longitude"],
-                data["altitude_ft"], data["timezone"], data["dst"],
-                data["tz_timezone"], data["airport_type"], "User"))
+                data["altitude_ft"], _time_zone_id(cur, data), data["dst"],
+                data["airport_type"], "User"))
     except mysql.connector.Error as err:
         # Veritabanı kaydı reddetti
         errors["_form"] = _db_error_message(err)
@@ -224,8 +237,8 @@ def update_airport(airport_id):
             cur.execute(queries.UPDATE_AIRPORT, (
                 data["country_id"], data["name"], data["city"],
                 data["iata_code"], data["icao_code"], data["latitude"], data["longitude"],
-                data["altitude_ft"], data["timezone"], data["dst"],
-                data["tz_timezone"], data["airport_type"], airport["data_source"],
+                data["altitude_ft"], _time_zone_id(cur, data), data["dst"],
+                data["airport_type"], airport["data_source"],
                 airport_id))
             # Konum değiştiyse rotaların mesafesini ve süresini de günceller
             if _location_changed(airport, data):
