@@ -1,0 +1,66 @@
+{# Author: Eren Suslu #}
+{% extends "base.html" %}
+{% block title %}Countries – OpenFlights DB{% endblock %}
+{% block sign %}
+<div class="sign">
+  <div class="wrap">
+    <div class="sign-head">
+      <h1>Countries</h1>
+      <div class="actions">
+        <a class="btn" href="{{ url_for('countries.stats') }}">Statistics</a>
+        <a class="btn btn-primary" href="{{ url_for('countries.new_country') }}">Add country</a>
+      </div>
+    </div>
+    <form class="filters" style="grid-template-columns: 2fr 1fr 1fr auto" method="get" action="{{ url_for('countries.list_countries') }}">
+      <div><label for="name">Name</label>
+        <input id="name" name="name" placeholder="e.g. Turkey" value="{{ filters.name or '' }}"></div>
+      <div><label for="iso_code">ISO code</label>
+        <input id="iso_code" name="iso_code" maxlength="2" value="{{ filters.iso_code or '' }}"></div>
+      <div><label for="dafif_code">DAFIF code</label>
+        <input id="dafif_code" name="dafif_code" maxlength="2" value="{{ filters.dafif_code or '' }}"></div>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a class="btn" href="{{ url_for('countries.list_countries') }}">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div class="flash flash-{{ category }}">{{ message }}</div>
+{% endfor %}
+<p class="muted">{{ total }} countr{{ "y" if total == 1 else "ies" }} found (page {{ page }} of {{ total_pages }})</p>
+{% if countries %}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>ISO</th><th>Country</th><th>DAFIF</th><th></th></tr></thead>
+    <tbody>
+      {% for c in countries %}
+      <tr>
+        <td><span class="code">{{ c.iso_code or '—' }}</span></td>
+        <td><a class="place" href="{{ url_for('countries.detail', country_id=c.country_id) }}">{{ c.name }}</a></td>
+        <td>{{ c.dafif_code or '—' }}</td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-sm" href="{{ url_for('countries.edit_country', country_id=c.country_id) }}">Edit</a>
+            <form class="inline" method="post" action="{{ url_for('countries.delete_country', country_id=c.country_id) }}"
+                  onsubmit="return confirm('Delete ' + {{ c.name | tojson | forceescape }} + '? This cannot be undone.');">
+              <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="pager">
+  {% if page > 1 %}<a class="btn btn-sm" href="{{ url_for('countries.list_countries', page=page-1, **link_args) }}">Previous</a>{% endif %}
+  <span class="muted">Page {{ page }} of {{ total_pages }}</span>
+  {% if page < total_pages %}<a class="btn btn-sm" href="{{ url_for('countries.list_countries', page=page+1, **link_args) }}">Next</a>{% endif %}
+</div>
+{% else %}
+<p>No countries match your search.</p>
+{% endif %}
+{% endblock %}

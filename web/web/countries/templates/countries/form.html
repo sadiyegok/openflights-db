@@ -1,0 +1,30 @@
+{# Author: Eren Suslu #}
+{% extends "base.html" %}
+{% set is_edit = country is not none %}
+{% block title %}{{ 'Edit country' if is_edit else 'Add country' }} – OpenFlights DB{% endblock %}
+{% macro field(name, label, maxlength, required=false) %}
+  <div class="{{ 'field-error' if errors.get(name) }}">
+    <label for="{{ name }}">{{ label }}{% if required %} *{% endif %}</label>
+    <input id="{{ name }}" name="{{ name }}" maxlength="{{ maxlength }}" value="{{ form.get(name, '') }}" {% if required %}required{% endif %}>
+    {% if errors.get(name) %}<div class="error-text">{{ errors[name] }}</div>{% endif %}
+  </div>
+{% endmacro %}
+{% block sign %}
+<div class="sign"><div class="wrap"><h1>{{ 'Edit country' if is_edit else 'Add country' }}</h1></div></div>
+{% endblock %}
+{% block content %}
+{% if errors %}
+<div class="flash flash-error">{{ errors.get('_form') or 'Please fix the fields marked in red.' }}</div>
+{% endif %}
+<form method="post" action="{{ url_for('countries.update_country', country_id=country.country_id) if is_edit else url_for('countries.create_country') }}">
+  <div class="grid">
+    {{ field('name', 'Name', 100, required=true) }}
+    {{ field('iso_code', 'ISO code', 2) }}
+    {{ field('dafif_code', 'DAFIF code', 2) }}
+  </div>
+  <div class="actions form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Save changes' if is_edit else 'Add country' }}</button>
+    <a class="btn" href="{{ url_for('countries.detail', country_id=country.country_id) if is_edit else url_for('countries.list_countries') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
