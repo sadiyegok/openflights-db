@@ -20,6 +20,8 @@
         <a href="{{ url_for('airlines.list_airlines') }}" {% if request.blueprint == 'airlines' %}class="active"{% endif %}>Airlines</a>
        {# Author: Cansu Kurtulan - Planes navigation #}
         <a href="{{ url_for('planes.list_planes') }}" {% if request.blueprint == 'planes' %}class="active"{% endif %}>Planes</a>
+        {# Author: Eren Suslu - Countries navigation #}
+        <a href="{{ url_for('countries.list_countries') }}" {% if request.blueprint == 'countries' %}class="active"{% endif %}>Countries</a>
       </nav>
     </div>
   </header>

@@ -1,5 +1,6 @@
 -- =========================================
 -- COUNTRY TABLE (OpenFlights dataset - MySQL 8)
+-- Author: Eren Suslu
 -- Run this file before airport.sql
 -- =========================================
 

@@ -1,0 +1,26 @@
+{# Author: Eren Suslu #}
+{% extends "base.html" %}
+{% block title %}Country statistics – OpenFlights DB{% endblock %}
+{% block sign %}
+<div class="sign"><div class="wrap"><h1>Country statistics</h1>
+  <p>Countries with at least {{ min_airports }} airports, ordered by departing routes.</p></div></div>
+{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('countries.list_countries') }}">All countries</a></p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Country</th><th class="num">Airports</th><th class="num">Departing routes</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a class="place" href="{{ url_for('countries.detail', country_id=r.country_id) }}">{{ r.name }}</a></td>
+        <td class="num">{{ "{:,}".format(r.airport_count) }}</td>
+        <td class="num">{{ "{:,}".format(r.departure_count) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">No data.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
