@@ -181,22 +181,29 @@ WHERE r.source_airport_id = %s
 GROUP BY al.airline_id, al.name, c.name
 ORDER BY route_count DESC, al.name ASC;
 
+-- 2.13 List planes used on routes departing from an airport
+SELECT
+    p.plane_id, p.name, p.manufacturer, p.iata_code,
+    COUNT(*) AS route_count
+FROM route r
+JOIN route_plane rp ON rp.route_id = r.route_id
+JOIN plane p ON rp.plane_id = p.plane_id
+WHERE r.source_airport_id = %s
+GROUP BY p.plane_id, p.name, p.manufacturer, p.iata_code
+ORDER BY route_count DESC, p.name ASC, p.plane_id ASC;
+
 
 -- ============================================================================
 -- 3. READ (Statistics)
 -- ============================================================================
 
--- 3.1 Airport count and average altitude per country
+-- 3.1 Count airports that have no routes
 SELECT
-    c.country_id,
-    c.name AS country_name,
-    COUNT(a.airport_id) AS total_airports,
-    ROUND(AVG(a.altitude_ft), 1) AS avg_altitude_ft
+    (SELECT COUNT(*) FROM airport) AS total_airports,
+    COUNT(*) AS no_route_airports
 FROM airport a
-JOIN country c ON a.country_id = c.country_id
-GROUP BY c.country_id, c.name
-ORDER BY total_airports DESC, c.name ASC
-LIMIT %s;
+WHERE NOT EXISTS (SELECT 1 FROM route r WHERE r.source_airport_id = a.airport_id)
+  AND NOT EXISTS (SELECT 1 FROM route r WHERE r.dest_airport_id = a.airport_id);
 
 -- 3.2 Top 10 highest airports
 SELECT
