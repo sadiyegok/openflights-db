@@ -137,7 +137,7 @@ SELECT
     COUNT(r.route_id) AS route_count
 FROM airlines al
 JOIN route r ON r.airline_id = al.airline_id
-JOIN airport a ON r.destination_airport_id = a.airport_id
+JOIN airport a ON r.dest_airport_id = a.airport_id
 JOIN country c ON a.country_id = c.country_id
 GROUP BY al.airline_id, al.name, al.iata
 ORDER BY country_count DESC, route_count DESC
