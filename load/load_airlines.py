@@ -1,3 +1,4 @@
+# Author: Şeyma Bozuntu
 import csv
 import os
 from collections import Counter

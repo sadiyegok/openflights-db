@@ -1,3 +1,4 @@
+# Author: Şeyma Bozuntu
 # airlines.dat verisini schema/airlines.sql kurallarına göre kontrol eder
 import csv
 import os
